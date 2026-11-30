@@ -6,14 +6,14 @@ import { GraduationCap, Plus, ChevronUp, ChevronDown, Trash2, Eye, RefreshCw } f
 import AcademyPeople from '@/components/admin/AcademyPeople'
 import AcademyMembers from '@/components/admin/AcademyMembers'
 import AcademyFunnel from '@/components/admin/AcademyFunnel'
-import ChapterEditor from '@/components/admin/ChapterEditor'
+import ChapterEditor, { ImageField } from '@/components/admin/ChapterEditor'
 import { adminAcademy, adminSaveLesson, adminDeleteLesson, adminMoveLesson } from '@/app/actions/academy'
 import { parseQuestionsText, passNeeded, videoEmbed, TIERS, TIER_ORDER, type AcademyLesson, type AcademyQuestion, type AcademyStep } from '@/lib/academy'
 
 type Row = AcademyLesson & { stats: { tried: number; passed: number } }
 const LETTERS = ['A', 'B', 'C', 'D']
 const EMPTY: Omit<AcademyLesson, 'id' | 'position'> = {
-  title: '', summary: '', badge_name: '', minutes: 5, points: 20, body: '', video_url: '', questions: [], steps: [], pass_min: 0, published: false, members_only: false, release_at: '',
+  title: '', summary: '', badge_name: '', minutes: 5, points: 20, body: '', video_url: '', questions: [], steps: [], pass_min: 0, published: false, members_only: false, release_at: '', cover_url: '',
 }
 
 function toLocalInput(iso?: string | null) {
@@ -55,7 +55,7 @@ export default function AdminAcademiePage() {
     setConfirmDel(false); setNote(''); setImportOpen(false); setDirty(false)
     if (!l) { setSelId('new'); setF({ ...EMPTY, questions: [], steps: [] }); return }
     setSelId(l.id)
-    setF({ ...l, members_only: !!l.members_only, release_at: toLocalInput(l.release_at), summary: l.summary || '', badge_name: l.badge_name || '', body: l.body || '', video_url: l.video_url || '', questions: l.questions.map(q => ({ ...q, options: [...q.options] })), steps: (l.steps || []).map(st => ({ ...st, ...(st.type === 'concept' ? { checklist: [...(st.checklist || [])] } : {}) })) })
+    setF({ ...l, cover_url: l.cover_url || '', members_only: !!l.members_only, release_at: toLocalInput(l.release_at), summary: l.summary || '', badge_name: l.badge_name || '', body: l.body || '', video_url: l.video_url || '', questions: l.questions.map(q => ({ ...q, options: [...q.options] })), steps: (l.steps || []).map(st => ({ ...st, ...(st.type === 'concept' ? { checklist: [...(st.checklist || [])] } : {}) })) })
   }
   function set(k: string, v: any) { setF((p: any) => ({ ...p, [k]: v })); setDirty(true); setNote('') }
   function setQ(i: number, patch: Partial<AcademyQuestion>) { set('questions', f.questions.map((q: AcademyQuestion, k: number) => k === i ? { ...q, ...patch } : q)) }
@@ -209,6 +209,10 @@ export default function AdminAcademiePage() {
                 <input type="checkbox" checked={!!f.members_only} onChange={e => set('members_only', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#5b2fd0' }} />
                 <span>🔒 Doar pentru Academy Members<br /><span style={{ fontWeight: 600, color: '#6b6890' }}>ceilalți văd lecția cu lacăt</span></span>
               </label>
+              <div className="aa-l">Poza de pe cardul lecției (opțional)
+                <ImageField simple value={{ url: f.cover_url || '' }} onChange={v => set('cover_url', v.url || '')} />
+                <span style={{ fontWeight: 600, color: '#6b6890' }}>Fără poză aleasă, cardul folosește prima imagine din capitole.</span>
+              </div>
               <label className="aa-l">Se deschide pe (opțional)
                 <input className="aa-in" type="datetime-local" value={f.release_at || ''} onChange={e => set('release_at', e.target.value)} />
                 <span style={{ fontWeight: 600, color: '#6b6890' }}>{f.release_at ? 'Până atunci apare cu „În curând” și data. Se poate publica și fără test.' : 'Gol = deschisă imediat după publicare'}</span>

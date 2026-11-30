@@ -121,6 +121,7 @@ export default function AcademiePage() {
                     : l.lock === 'members' ? <span className="ac-chip v">🔒 {ACADEMY_BADGE_LABEL}</span>
                     : l.passed ? <span className="ac-chip ok"><Check s={12} /> Trecută</span> : <span className="ac-chip v">Deschisă</span>
                   const inner = (<>
+                    {l.cover && <div className="ac-lesson-cover"><img src={l.cover} alt="" loading="lazy" />{l.lock === 'members' && <span className="ac-lesson-lock" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>}</div>}
                     <div className="ac-lesson-h"><span className="ac-muted">{l.minutes} min{l.total ? ` · ${l.total} întrebări` : ''}</span>{chip}</div>
                     <h3>{l.title}</h3>
                     {l.summary && <p>{l.summary}</p>}

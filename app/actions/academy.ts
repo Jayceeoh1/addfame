@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/supabase/verify-admin'
-import { passNeeded, cleanSteps, tierFor, TIERS, isTier, type AcademyLesson, type AcademyQuestion, type AcademyTier } from '@/lib/academy'
+import { lessonCover, safeLessonUrl, passNeeded, cleanSteps, tierFor, TIERS, isTier, type AcademyLesson, type AcademyQuestion, type AcademyTier } from '@/lib/academy'
 import { logScore } from '@/lib/score-log'
 import { isAcademyMember, lessonLock, releaseLabel } from '@/lib/academy-member'
 
@@ -40,9 +40,9 @@ export async function getAcademy() {
   const ctx = await me()
   if (!ctx) return { error: 'Intră în contul de creator.' }
   const { admin, inf } = ctx
-  const { data: lessons, error } = await admin.from('academy_lessons')
-    .select('id, position, title, summary, badge_name, minutes, points, questions, steps, pass_min, members_only, release_at')
-    .eq('published', true).order('position')
+  const cols = 'id, position, title, summary, badge_name, minutes, points, questions, steps, pass_min, members_only, release_at'
+  let { data: lessons, error }: { data: any[] | null; error: any } = await admin.from('academy_lessons').select(cols + ', cover_url').eq('published', true).order('position')
+  if (error && /cover_url/.test(error.message)) ({ data: lessons, error } = await admin.from('academy_lessons').select(cols).eq('published', true).order('position')) // fără SQL 69
   if (error) return { error: NOT_READY }
   const { data: prog } = await admin.from('academy_progress')
     .select('lesson_id, best_score, total, attempts, passed_at, points').eq('influencer_id', inf.id)
@@ -57,6 +57,7 @@ export async function getAcademy() {
       passed: !!p?.passed_at, bestScore: p?.best_score ?? null, attempts: p?.attempts ?? 0,
       membersOnly: !!l.members_only, lock: lessonLock({ members_only: l.members_only, release_at: l.release_at, total }, member),
       release: releaseLabel(l.release_at),
+      cover: lessonCover(l),
     }
   })
   const passedRows = (prog || []).filter((p: any) => p.passed_at)
@@ -323,18 +324,19 @@ export async function adminSaveLesson(input: Partial<AcademyLesson> & { title: s
     published: !!input.published,
     members_only: !!(input as any).members_only,
     release_at: releaseAt ? releaseAt.toISOString() : null,
+    cover_url: safeLessonUrl((input as any).cover_url) || null,
     updated_at: new Date().toISOString(),
   }
   if (input.id) {
     const { error } = await admin.from('academy_lessons').update(row).eq('id', input.id)
-    if (error) return { error: error.message }
+    if (error) return { error: /cover_url/.test(error.message) ? 'Rulează întâi SQL 69 (poza lecției).' : error.message }
     revalidatePath('/influencer/academie')
     return { success: true as const, id: input.id }
   }
   const { data: last } = await admin.from('academy_lessons').select('position').order('position', { ascending: false }).limit(1)
   const position = ((last?.[0]?.position as number) || 0) + 1
   const { data, error } = await admin.from('academy_lessons').insert({ ...row, position }).select('id').single()
-  if (error) return { error: error.message }
+  if (error) return { error: /cover_url/.test(error.message) ? 'Rulează întâi SQL 69 (poza lecției).' : error.message }
   revalidatePath('/influencer/academie')
   return { success: true as const, id: data.id as string }
 }

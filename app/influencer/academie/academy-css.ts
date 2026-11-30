@@ -39,6 +39,11 @@ export const ACADEMY_CSS = `
 .ac-member-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 860px) { .ac-member-grid { grid-template-columns: minmax(0, 1fr); } }
 .ac-lesson h3 { font-size: 17px; font-weight: 800; }
+.ac-lesson-cover { position: relative; margin: -18px -18px 4px; border-radius: 19px 19px 0 0; overflow: hidden; aspect-ratio: 4 / 3; background: #f3eef0; }
+.ac-lesson-cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .3s; }
+.ac-lesson:hover .ac-lesson-cover img { transform: scale(1.03); }
+.ac-lesson.is-locked .ac-lesson-cover img { filter: saturate(.85); }
+.ac-lesson-lock { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 12px; background: rgba(20,18,58,.78); color: #fff; display: flex; align-items: center; justify-content: center; }
 .ac-lesson p { font-size: 14px; line-height: 1.5; color: #4a4770; }
 .ac-lesson-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ac-lesson-f { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; font-size: 13.5px; color: #5b2fd0; font-weight: 700; }

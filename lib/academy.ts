@@ -106,6 +106,21 @@ export type AcademyLesson = {
   published: boolean
   members_only?: boolean
   release_at?: string | null
+  cover_url?: string | null
+}
+
+/** Poza de pe cardul lecției: cea aleasă în admin, altfel prima imagine din capitole. */
+export function lessonCover(l: { cover_url?: string | null; steps?: any }): string | null {
+  const own = safeLessonUrl(l.cover_url)
+  if (own) return own
+  for (const s of Array.isArray(l.steps) ? l.steps : []) {
+    if (s?.type !== 'chapter' || !Array.isArray(s.blocks)) continue
+    for (const b of s.blocks) {
+      const u = b?.k === 'image' ? safeLessonUrl(b.url) : b?.k === 'images' ? safeLessonUrl(b.items?.[0]?.url) : ''
+      if (u) return u
+    }
+  }
+  return null
 }
 
 /** Câte răspunsuri corecte trebuie (pass_min 0 = 80% rotunjit în sus). */

@@ -23,7 +23,7 @@ async function uploadImage(file: File): Promise<{ url?: string; error?: string }
   return { url: j.url }
 }
 
-function ImageField({ value, onChange }: { value: { url: string; caption?: string; tone?: string }; onChange: (v: any) => void }) {
+export function ImageField({ value, onChange, simple = false }: { value: { url: string; caption?: string; tone?: string }; onChange: (v: any) => void; simple?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -44,13 +44,14 @@ function ImageField({ value, onChange }: { value: { url: string; caption?: strin
           <Upload size={13} /> {busy ? 'Se încarcă…' : value.url ? 'Schimbă' : 'Încarcă imagine'}
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={busy} style={{ display: 'none' }} />
         </label>
-        <select className="aa-in" style={{ width: 'auto', height: 34, fontSize: 12.5 }} value={value.tone || ''} onChange={e => onChange({ ...value, tone: e.target.value })} aria-label="Eticheta imaginii">
+        {value.url && simple && <button className="aa-b" style={{ height: 34, fontSize: 12.5 }} onClick={() => onChange({ ...value, url: '' })}>Scoate</button>}
+        {!simple && <select className="aa-in" style={{ width: 'auto', height: 34, fontSize: 12.5 }} value={value.tone || ''} onChange={e => onChange({ ...value, tone: e.target.value })} aria-label="Eticheta imaginii">
           <option value="">Fără etichetă</option>
           <option value="good">„Așa da”</option>
           <option value="bad">„Așa nu”</option>
-        </select>
+        </select>}
       </div>
-      <input className="aa-in" style={{ fontSize: 13 }} value={value.caption || ''} placeholder="Descrierea imaginii (apare sub ea și ajută cititoarele de ecran)" onChange={e => onChange({ ...value, caption: e.target.value })} />
+      {!simple && <input className="aa-in" style={{ fontSize: 13 }} value={value.caption || ''} placeholder="Descrierea imaginii (apare sub ea și ajută cititoarele de ecran)" onChange={e => onChange({ ...value, caption: e.target.value })}  />}
       {err && <span style={{ color: '#9b1c1c', fontWeight: 700, fontSize: 12.5 }}>{err}</span>}
     </div>
   )
