@@ -9,6 +9,7 @@ import { getLesson, submitLesson, checkAnswer } from '@/app/actions/academy'
 import { parseBody, videoEmbed, type AcademyStep } from '@/lib/academy'
 import CertificateCard from '@/components/academy/CertificateCard'
 import { ACADEMY_CSS } from '../academy-css'
+import ChapterView, { CHAPTER_CSS } from '@/components/academy/ChapterView'
 
 type Screen = 'learn' | 'quiz' | 'result'
 type Page = { kind: 'intro' } | { kind: 'step'; step: AcademyStep; n: number }
@@ -37,10 +38,11 @@ export default function LectiePage() {
     if (blocks.length || embed) out.push({ kind: 'intro' })
     const steps: AcademyStep[] = L?.steps || []
     let n = 0
-    steps.forEach(s => { if (s.type === 'concept') n++; out.push({ kind: 'step', step: s, n }) })
+    steps.forEach(s => { if (s.type === 'concept' || s.type === 'chapter') n++; out.push({ kind: 'step', step: s, n }) })
     return out
   }, [L, blocks.length, embed])
-  const concepts = (L?.steps || []).filter((s: AcademyStep) => s.type === 'concept').length
+  const concepts = (L?.steps || []).filter((s: AcademyStep) => s.type === 'concept' || s.type === 'chapter').length
+  const unit = (L?.steps || []).some((s: AcademyStep) => s.type === 'chapter') ? 'capitole' : 'concepte'
   const totalUnits = pages.length + qs.length
   const doneUnits = screen === 'learn' ? p : screen === 'quiz' ? pages.length + i : totalUnits
   const pct = totalUnits ? Math.round(Math.min(1, (doneUnits + (screen === 'result' ? 0 : 1)) / totalUnits) * 100) : 0
@@ -89,7 +91,7 @@ export default function LectiePage() {
 
   return (
     <div className="ac">
-      <style>{ACADEMY_CSS}</style>
+      <style>{ACADEMY_CSS + CHAPTER_CSS}</style>
       <div className="ac-wrap al">
         {!st && <p className="ac-muted">Se încarcă…</p>}
         {st?.error && <div className="ac-card"><p>{st.error}</p><Link href="/influencer/academie" className="al-back">← Academia</Link></div>}
@@ -107,14 +109,19 @@ export default function LectiePage() {
               <h1>{L.title}</h1>
               <div className="al-meta">
                 <span className="ac-chip v">+{L.points} puncte</span>
-                <span className="ac-chip">{concepts ? `${concepts} concepte · ` : ''}{qs.length} întrebări</span>
+                <span className="ac-chip">{concepts ? `${concepts} ${unit} · ` : ''}{qs.length} întrebări</span>
+                {L.minutes > 0 && <span className="ac-chip">aprox. {L.minutes} minute</span>}
                 {st.progress?.passed && <span className="ac-chip ok">Trecută · {st.progress.bestScore}/{qs.length}</span>}
               </div>
               {L.summary && <p className="ac-muted" style={{ fontSize: 15 }}>{L.summary}</p>}
               <div className="al-how">
                 <b>Cum funcționează</b>
-                <span>1. Citești {pages.length} pași scurți: ce înseamnă fiecare lucru, exemple și câteva exerciții. Aici nu ai nimic de răspuns, apeși doar „Mai departe”.</span>
-                <span>2. La final dai <b>testul de {qs.length} întrebări</b>. Din el iese nivelul tău (Bronze, Silver, Gold sau Platinum).</span>
+                {unit === 'capitole'
+                  ? <span>1. Citești cele {concepts} capitole, cu exemple și imagini. Apeși „Mai departe” când termini un capitol.</span>
+                  : <span>1. Citești {pages.length} pași scurți: ce înseamnă fiecare lucru, exemple și câteva exerciții. Aici nu ai nimic de răspuns, apeși doar „Mai departe”.</span>}
+                {L.membersOnly
+                  ? <span>2. La final dai <b>testul de {qs.length} întrebări</b>, cu explicație după fiecare răspuns. Ai nevoie de {L.needed} răspunsuri corecte ca să bifezi lecția.</span>
+                  : <span>2. La final dai <b>testul de {qs.length} întrebări</b>. Din el iese nivelul tău (Bronze, Silver, Gold sau Platinum).</span>}
                 <button type="button" className="al-link" onClick={startQuiz}>Știi deja? Sari direct la test →</button>
               </div>
             </div>
@@ -133,6 +140,8 @@ export default function LectiePage() {
               <div className="ac-card al-body">
                 {blocks.map((b, k) => b.kind === 'list' ? (
                   <ul key={k} className="al-list">{b.parts.map((pp, j) => <li key={j}>{pp.map((s, n) => s.bold ? <b key={n}>{s.text}</b> : <span key={n}>{s.text}</span>)}</li>)}</ul>
+                ) : b.kind === 'h' ? (
+                  <h3 key={k} className="ach-h3">{b.parts[0].map((s, n) => <span key={n}>{s.text}</span>)}</h3>
                 ) : (
                   <p key={k} className={b.kind === 'note' ? 'al-note' : undefined}>{b.parts[0].map((s, n) => s.bold ? <b key={n}>{s.text}</b> : <span key={n}>{s.text}</span>)}</p>
                 ))}
@@ -140,7 +149,9 @@ export default function LectiePage() {
             )}
           </>)}
 
-          {pg.kind === 'step' && <StepView key={p} step={pg.step} n={pg.n} total={concepts} />}
+          {pg.kind === 'step' && (pg.step.type === 'chapter'
+            ? <ChapterView key={p} step={pg.step} n={pg.n} total={concepts} />
+            : <StepView key={p} step={pg.step} n={pg.n} total={concepts} />)}
 
           <div className="al-nav al-sticky">
             {p > 0 && <button className="al-btn2" onClick={prevPage}>Înapoi</button>}
@@ -179,7 +190,7 @@ export default function LectiePage() {
                 {busy && i === qs.length - 1 && chk ? 'Se trimite…' : i === qs.length - 1 ? 'Vezi rezultatul' : 'Următoarea'}
               </button>
             </div>
-            {!st.progress?.bestScore && i === 0 && !chk && <p className="ac-muted">Prima încercare contează pentru nivelul tău de certificat (Bronze, Silver, Gold, Platinum).</p>}
+            {!L.membersOnly && !st.progress?.bestScore && i === 0 && !chk && <p className="ac-muted">Prima încercare contează pentru nivelul tău de certificat (Bronze, Silver, Gold, Platinum).</p>}
             {msg && <p className="al-msg">{msg}</p>}
           </div>
         )}
@@ -211,7 +222,7 @@ export default function LectiePage() {
           {res.passed && concepts > 0 && (
             <div className="ac-card">
               <b style={{ fontSize: 15 }}>Ce ai învățat</b>
-              {(L.steps as AcademyStep[]).filter(s => s.type === 'concept').map((s, k) => (
+              {(L.steps as AcademyStep[]).filter(s => s.type === 'concept' || s.type === 'chapter').map((s, k) => (
                 <span key={k} className="al-learned"><Tick /> {(s as any).title}</span>
               ))}
             </div>
@@ -296,6 +307,7 @@ function StepView({ step, n, total }: { step: AcademyStep; n: number; total: num
     </div>
   )
 
+  if (step.type !== 'exercise') return null
   return (
     <div className="al-step-c">
       <span className="ac-chip ok" style={{ alignSelf: 'flex-start', height: 26, padding: '0 10px', fontSize: 12 }}>Exercițiu</span>

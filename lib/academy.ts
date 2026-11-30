@@ -7,6 +7,53 @@ export type AcademyStep =
   | { type: 'concept'; title: string; what?: string; why?: string; bad?: string; good?: string; checklist?: string[] }
   | { type: 'choose'; prompt: string; a: string; b: string; better: 'a' | 'b'; explain?: string }
   | { type: 'exercise'; prompt: string; brief?: string; example?: string; why?: string }
+  | { type: 'chapter'; label?: string; title: string; lead?: string; blocks: ChapterBlock[] }
+
+/**
+ * Blocurile unui capitol (lecțiile Academy, ex. „Săptămâna 1”), afișate în ordinea din listă.
+ * text: paragrafe (rând gol = paragraf nou, **bold**, „## ” = subtitlu, „> ” = casetă, „- ” = listă)
+ */
+export type ChapterBlock =
+  | { k: 'text'; text: string }
+  | { k: 'image'; url: string; caption?: string; tone?: '' | 'good' | 'bad' }
+  | { k: 'images'; items: { url: string; caption?: string; tone?: '' | 'good' | 'bad' }[] }
+  | { k: 'checklist'; title?: string; items: string[]; homework?: boolean }
+  | { k: 'tip'; title?: string; text: string }
+  | { k: 'quote'; text: string }
+  | { k: 'cta'; label: string; href: string; note?: string }
+
+export const CHAPTER_BLOCK_LABELS: Record<ChapterBlock['k'], string> = {
+  text: 'Text', image: 'Imagine', images: 'Imagini alăturate', checklist: 'Checklist', tip: 'Casetă „Tip”', quote: 'Citat mare', cta: 'Buton',
+}
+
+/** O imagine sau un link dintr-o lecție: doar căi din site („/…”) sau https. */
+export function safeLessonUrl(v: any): string {
+  const u = String(v ?? '').trim()
+  if (/^\/(?!\/)[^\s]*$/.test(u)) return u
+  if (/^https:\/\/[^\s]+$/i.test(u)) return u
+  return ''
+}
+
+function cleanBlock(b: any): ChapterBlock | null {
+  const str = (v: any) => (v == null ? '' : String(v)).trim()
+  const tone = (t: any) => (t === 'good' || t === 'bad' ? t : '') as '' | 'good' | 'bad'
+  switch (b?.k) {
+    case 'text': return str(b.text) ? { k: 'text', text: str(b.text) } : null
+    case 'image': { const url = safeLessonUrl(b.url); return url ? { k: 'image', url, caption: str(b.caption), tone: tone(b.tone) } : null }
+    case 'images': {
+      const items = (Array.isArray(b.items) ? b.items : []).map((x: any) => ({ url: safeLessonUrl(x?.url), caption: str(x?.caption), tone: tone(x?.tone) })).filter((x: any) => x.url)
+      return items.length ? { k: 'images', items } : null
+    }
+    case 'checklist': {
+      const items = (Array.isArray(b.items) ? b.items : []).map(str).filter(Boolean)
+      return items.length ? { k: 'checklist', title: str(b.title), items, homework: !!b.homework } : null
+    }
+    case 'tip': return str(b.text) ? { k: 'tip', title: str(b.title), text: str(b.text) } : null
+    case 'quote': return str(b.text) ? { k: 'quote', text: str(b.text) } : null
+    case 'cta': { const href = safeLessonUrl(b.href); return href && str(b.label) ? { k: 'cta', label: str(b.label), href, note: str(b.note) } : null }
+    default: return null
+  }
+}
 
 export type AcademyTier = 'bronze' | 'silver' | 'gold' | 'platinum'
 
@@ -38,6 +85,7 @@ export function cleanSteps(raw: any): AcademyStep[] {
     if (s?.type === 'concept' && str(s.title)) out.push({ type: 'concept', title: str(s.title), what: str(s.what), why: str(s.why), bad: str(s.bad), good: str(s.good), checklist: Array.isArray(s.checklist) ? s.checklist.map(str).filter(Boolean) : [] })
     else if (s?.type === 'choose' && str(s.prompt) && str(s.a) && str(s.b)) out.push({ type: 'choose', prompt: str(s.prompt), a: str(s.a), b: str(s.b), better: s.better === 'a' ? 'a' : 'b', explain: str(s.explain) })
     else if (s?.type === 'exercise' && str(s.prompt)) out.push({ type: 'exercise', prompt: str(s.prompt), brief: str(s.brief), example: str(s.example), why: str(s.why) })
+    else if (s?.type === 'chapter' && str(s.title)) out.push({ type: 'chapter', label: str(s.label), title: str(s.title), lead: str(s.lead), blocks: (Array.isArray(s.blocks) ? s.blocks : []).map(cleanBlock).filter(Boolean) as ChapterBlock[] })
   }
   return out
 }
@@ -116,8 +164,8 @@ export function videoEmbed(url: string | null | undefined): string | null {
   return null
 }
 
-/** Conținutul lecției: rând gol = paragraf nou, **bold**, „> ” = casetă de atenție, „- ” = listă. */
-export type BodyBlock = { kind: 'p' | 'note' | 'list'; parts: { text: string; bold: boolean }[][] }
+/** Conținutul lecției: rând gol = paragraf nou, **bold**, „## ” = subtitlu, „> ” = casetă de atenție, „- ” = listă. */
+export type BodyBlock = { kind: 'p' | 'note' | 'list' | 'h'; parts: { text: string; bold: boolean }[][] }
 
 function inline(s: string) {
   const out: { text: string; bold: boolean }[] = []
@@ -134,7 +182,8 @@ export function parseBody(body: string | null | undefined): BodyBlock[] {
   String(body || '').replace(/\r/g, '').split(/\n\s*\n/).forEach(raw => {
     const lines = raw.split('\n').map(l => l.trim()).filter(Boolean)
     if (!lines.length) return
-    if (lines.every(l => /^[-•]\s+/.test(l))) blocks.push({ kind: 'list', parts: lines.map(l => inline(l.replace(/^[-•]\s+/, ''))) })
+    if (lines.length === 1 && /^##\s+/.test(lines[0])) blocks.push({ kind: 'h', parts: [inline(lines[0].replace(/^##\s+/, ''))] })
+    else if (lines.every(l => /^[-•]\s+/.test(l))) blocks.push({ kind: 'list', parts: lines.map(l => inline(l.replace(/^[-•]\s+/, ''))) })
     else if (lines[0].startsWith('>')) blocks.push({ kind: 'note', parts: [inline(lines.map(l => l.replace(/^>\s?/, '')).join(' '))] })
     else blocks.push({ kind: 'p', parts: [inline(lines.join(' '))] })
   })

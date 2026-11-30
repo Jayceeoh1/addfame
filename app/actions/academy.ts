@@ -106,6 +106,7 @@ export async function getLesson(id: string) {
       id: l.id, position: l.position, title: l.title, summary: l.summary, badge_name: l.badge_name,
       minutes: l.minutes, points: l.points, body: l.body, video_url: l.video_url, steps: cleanSteps(l.steps),
       needed: passNeeded(l.pass_min, qs.length),
+      membersOnly: !!l.members_only,
       // fără răspunsurile corecte: le vede doar după ce trimite testul
       questions: qs.map(q => ({ q: q.q, options: q.options })),
     },

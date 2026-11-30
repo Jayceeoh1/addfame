@@ -6,6 +6,7 @@ import { GraduationCap, Plus, ChevronUp, ChevronDown, Trash2, Eye, RefreshCw } f
 import AcademyPeople from '@/components/admin/AcademyPeople'
 import AcademyMembers from '@/components/admin/AcademyMembers'
 import AcademyFunnel from '@/components/admin/AcademyFunnel'
+import ChapterEditor from '@/components/admin/ChapterEditor'
 import { adminAcademy, adminSaveLesson, adminDeleteLesson, adminMoveLesson } from '@/app/actions/academy'
 import { parseQuestionsText, passNeeded, videoEmbed, TIERS, TIER_ORDER, type AcademyLesson, type AcademyQuestion, type AcademyStep } from '@/lib/academy'
 
@@ -75,7 +76,9 @@ export default function AdminAcademiePage() {
   function setStep(i: number, patch: any) { set('steps', f.steps.map((st: any, k: number) => k === i ? { ...st, ...patch } : st)) }
   function addStep(type: AcademyStep['type']) {
     const blank: any = type === 'concept' ? { type, title: '', what: '', why: '', bad: '', good: '', checklist: [] }
-      : type === 'choose' ? { type, prompt: '', a: '', b: '', better: 'b', explain: '' } : { type, prompt: '', brief: '', example: '', why: '' }
+      : type === 'choose' ? { type, prompt: '', a: '', b: '', better: 'b', explain: '' }
+      : type === 'chapter' ? { type, label: '', title: '', lead: '', blocks: [{ k: 'text', text: '' }] }
+      : { type, prompt: '', brief: '', example: '', why: '' }
     set('steps', [...(f.steps || []), blank])
   }
   function delStep(i: number) { set('steps', f.steps.filter((_: any, k: number) => k !== i)) }
@@ -226,19 +229,21 @@ export default function AdminAcademiePage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, fontWeight: 800, color: '#4a4770' }}>Pașii lecției · {(f.steps || []).length} (înainte de test)</span>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="aa-b" onClick={() => addStep('chapter')}><Plus size={14} /> Capitol (text + imagini)</button>
                   <button className="aa-b" onClick={() => addStep('concept')}><Plus size={14} /> Concept</button>
                   <button className="aa-b" onClick={() => addStep('choose')}><Plus size={14} /> Care e mai bun?</button>
                   <button className="aa-b" onClick={() => addStep('exercise')}><Plus size={14} /> Exercițiu</button>
                 </div>
               </div>
               {(f.steps || []).map((st: any, i: number) => (
-                <div key={i} style={{ border: '1px solid #ece9f5', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, background: st.type === 'concept' ? '#fcfbff' : st.type === 'choose' ? '#f7faff' : '#f6fcf9' }}>
+                <div key={i} style={{ border: '1px solid #ece9f5', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, background: st.type === 'chapter' ? '#fffdf7' : st.type === 'concept' ? '#fcfbff' : st.type === 'choose' ? '#f7faff' : '#f6fcf9' }}>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <b style={{ fontSize: 12, color: '#6b6890', flex: 1 }}>{i + 1}. {st.type === 'concept' ? 'Concept' : st.type === 'choose' ? 'Care e mai bun?' : 'Exercițiu'}</b>
+                    <b style={{ fontSize: 12, color: '#6b6890', flex: 1 }}>{i + 1}. {st.type === 'chapter' ? 'Capitol' : st.type === 'concept' ? 'Concept' : st.type === 'choose' ? 'Care e mai bun?' : 'Exercițiu'}</b>
                     <button className="aa-ib" disabled={i === 0} onClick={() => moveStep(i, -1)} aria-label="Mai sus"><ChevronUp size={14} /></button>
                     <button className="aa-ib" disabled={i === f.steps.length - 1} onClick={() => moveStep(i, 1)} aria-label="Mai jos"><ChevronDown size={14} /></button>
                     <button className="aa-ib" onClick={() => delStep(i)} aria-label="Șterge pasul" style={{ color: '#9b1c1c' }}><Trash2 size={14} /></button>
                   </div>
+                  {st.type === 'chapter' && <ChapterEditor step={st} onChange={patch => setStep(i, patch)} />}
                   {st.type === 'concept' && (<>
                     <input className="aa-in" style={{ fontWeight: 700 }} value={st.title} placeholder="Titlu (ex. Hook-ul)" onChange={e => setStep(i, { title: e.target.value })} />
                     <textarea className="aa-ta" rows={2} value={st.what} placeholder="Ce este" onChange={e => setStep(i, { what: e.target.value })} />
