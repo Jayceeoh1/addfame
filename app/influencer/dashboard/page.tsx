@@ -16,6 +16,7 @@ import AnnouncementBanner from '@/components/AnnouncementBanner'
 import PendingContracts from '@/components/influencer/PendingContracts'
 import { PointEventsSection } from '@/components/shared/PointEventCard'
 import AcademyBannerCard from '@/components/influencer/AcademyBannerCard'
+import Quiz1DecCard from '@/components/influencer/Quiz1DecCard'
 import FeaturedCampaignCard from '@/components/influencer/FeaturedCampaignCard'
 import WhatsAppOptInCard from '@/components/influencer/WhatsAppOptInCard'
 
@@ -643,6 +644,7 @@ export default function InfluencerDashboard() {
       {userId && <AnnouncementBanner userId={userId} />}
       <FeaturedCampaignCard />
       <WhatsAppOptInCard />
+      <Quiz1DecCard />
       <AcademyBannerCard />
       {profile?.id && <PointEventsSection influencerId={profile.id} />}
 
