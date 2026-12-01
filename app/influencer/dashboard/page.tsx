@@ -15,6 +15,7 @@ import { OnboardingChecklist } from '@/components/shared/onboarding-checklist'
 import AnnouncementBanner from '@/components/AnnouncementBanner'
 import PendingContracts from '@/components/influencer/PendingContracts'
 import { PointEventsSection } from '@/components/shared/PointEventCard'
+import { WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import AcademyBannerCard from '@/components/influencer/AcademyBannerCard'
 import Quiz1DecCard from '@/components/influencer/Quiz1DecCard'
 import FeaturedCampaignCard from '@/components/influencer/FeaturedCampaignCard'
@@ -496,6 +497,7 @@ export default function InfluencerDashboard() {
         .cd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
         .cd-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid #e5e3f3; color: #4a4770; }
         .cd-band { position: relative; overflow: hidden; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #14123a; color: #fff; border-radius: 20px; }
+        .cd-band.no-wallet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .cd-band-glow { position: absolute; left: -60px; bottom: -120px; width: 260px; height: 260px; border-radius: 50%; background: linear-gradient(135deg, #22c8f0, #7040f0); opacity: .3; filter: blur(50px); pointer-events: none; }
         .cd-band > a, .cd-band > div:not(.cd-band-glow) { position: relative; padding: 20px 22px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: #fff; border-right: 1px solid rgba(255,255,255,.1); min-height: 0; }
         .cd-band > :last-child { border-right: 0; }
@@ -554,7 +556,7 @@ export default function InfluencerDashboard() {
           .cd h1 { font-size: 27px; }
           .cd h2 { font-size: 18px; }
           .cd-hello-cta { display: none !important; }
-          .cd-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .cd-band, .cd-band.no-wallet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .cd-band > a, .cd-band > div:not(.cd-band-glow) { padding: 14px 16px; border-right: 0; }
           .cd-band .cd-num { font-size: 22px; }
           .cd-band > :nth-child(2) { grid-column: 1 / -1; }
@@ -621,10 +623,10 @@ export default function InfluencerDashboard() {
       </section>
 
       {/* BANDA CÂȘTIGURI */}
-      <section className="cd-band">
+      <section className={`cd-band ${WALLET_HIDDEN ? 'no-wallet' : ''}`}>
         <span className="cd-band-glow" aria-hidden="true" />
-        <Link href="/influencer/wallet"><span className="cd-band-lbl">Câștigat luna asta</span><span className="cd-num">{money(thisMonthEarned)} <small>RON</small></span></Link>
-        <Link href="/influencer/wallet"><span className="cd-band-lbl">În portofel</span><span className="cd-num">{money(profile?.wallet_balance ?? 0)} <small>RON</small></span></Link>
+        <Link href={WALLET_HIDDEN ? '/influencer/collaborations' : '/influencer/wallet'}><span className="cd-band-lbl">Câștigat luna asta</span><span className="cd-num">{money(thisMonthEarned)} <small>RON</small></span></Link>
+        {!WALLET_HIDDEN && <Link href="/influencer/wallet"><span className="cd-band-lbl">În portofel</span><span className="cd-num">{money(profile?.wallet_balance ?? 0)} <small>RON</small></span></Link>}
         <Link href="/influencer/collaborations?tab=active"><span className="cd-band-lbl">Colaborări active</span><span className="cd-num">{activeCollabs.length}</span></Link>
         <Link href="/influencer/rewards" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span style={{ width: 54, height: 54, flex: 'none', borderRadius: '50%', background: `conic-gradient(#22c8f0, #7040f0 ${levelPct}%, rgba(255,255,255,.14) ${levelPct}%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -933,7 +935,7 @@ export default function InfluencerDashboard() {
       <nav className="cd-quick" aria-label="Acces rapid">
         {[
           { icon: Search, label: 'Campanii', href: '/influencer/campaigns' },
-          { icon: Wallet, label: 'Portofel', href: '/influencer/wallet' },
+          ...(WALLET_HIDDEN ? [] : [{ icon: Wallet, label: 'Portofel', href: '/influencer/wallet' }]),
           { icon: Zap, label: 'Colaborări', href: '/influencer/collaborations' },
           { icon: Star, label: 'Media Kit', href: '/influencer/media-kit' },
         ].map(item => (

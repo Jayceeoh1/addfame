@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { logout } from '@/app/actions/auth'
+import { WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import { Clock, XCircle, LogOut, RefreshCw, Star, Zap, TrendingUp, Users, CheckCircle, Instagram, Gift } from 'lucide-react'
 
 export default function InfluencerPendingPage() {
@@ -177,7 +178,7 @@ export default function InfluencerPendingPage() {
               <div className="space-y-3">
                 {[
                   { icon: <Zap className="w-4 h-4 text-yellow-500" />, bg: 'bg-yellow-50', title: 'Campanii plătite', desc: 'Aplici la campanii de la branduri reale și câștigi bani' },
-                  { icon: <TrendingUp className="w-4 h-4 text-green-500" />, bg: 'bg-green-50', title: 'Wallet propriu', desc: 'Încasezi direct în platformă și retragi oricând' },
+                  ...(WALLET_HIDDEN ? [] : [{ icon: <TrendingUp className="w-4 h-4 text-green-500" />, bg: 'bg-green-50', title: 'Wallet propriu', desc: 'Încasezi direct în platformă și retragi oricând' }]),
                   { icon: <Star className="w-4 h-4 text-amber-500" />, bg: 'bg-amber-50', title: 'Badge Verified Creator', desc: 'Devii prioritar în fața brandurilor față de ceilalți' },
                   { icon: <Users className="w-4 h-4 text-purple-500" />, bg: 'bg-purple-50', title: 'Comunitate de 141+ creatori', desc: 'Faci parte din cea mai mare comunitate de influenceri din România' },
                   { icon: <Gift className="w-4 h-4 text-pink-500" />, bg: 'bg-pink-50', title: 'Campanii barter', desc: 'Primești produse gratuite în schimbul conținutului tău' },

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { ArrowRight, Instagram, Youtube, Wallet, User, CheckCircle, Zap, TrendingUp, Gift, Star } from 'lucide-react'
 import Link from 'next/link'
+import { WALLET_HIDDEN } from '@/lib/withdrawals-config'
 
 export default function InfluencerOnboarding() {
   const [name, setName] = useState('')
@@ -158,7 +159,7 @@ export default function InfluencerOnboarding() {
                     href: '/influencer/wallet',
                     priority: false,
                   },
-                ].map((item, i) => (
+                ].filter(item => !(WALLET_HIDDEN && item.href === '/influencer/wallet')).map((item, i) => (
                   <Link key={i} href={item.href}
                     className="flex items-center gap-3 p-4 rounded-xl border-2 hover:border-purple-300 hover:bg-purple-50 transition group"
                     style={{ borderColor: item.priority ? '#ddd6fe' : '#f0f0f0', background: item.priority ? '#faf5ff' : 'white' }}>

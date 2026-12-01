@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { fontVars } from '@/lib/fonts'
 import './influencer-ui.css'
-import { WITHDRAWALS_PAUSED } from '@/lib/withdrawals-config'
+import { WITHDRAWALS_PAUSED, WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import { ACADEMY_PRICE_RON } from '@/lib/academy-member'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
@@ -320,7 +320,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" style={{ scrollbarWidth: 'none' }}>
           {open && <p className="text-[10px] font-black text-gray-300 uppercase tracking-widest px-3 mb-3">Creator</p>}
 
-          {NAV.map(item => {
+          {NAV.filter(item => !(WALLET_HIDDEN && item.href === '/influencer/wallet')).map(item => {
             const active = isActive(item.href)
             return (
               <Link key={item.href} href={item.href}
@@ -481,7 +481,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
         </header>
 
         <main className="flex-1 overflow-y-auto bg-gray-50">
-          {WITHDRAWALS_PAUSED && (
+          {WITHDRAWALS_PAUSED && !WALLET_HIDDEN && (
             <Link href="/influencer/wallet" className="block text-center text-xs font-bold px-4 py-2.5" style={{ background: '#fff1c2', color: '#854d0e' }}>
               Portofelul e în mentenanță: retragerile sunt oprite temporar, iar banii tăi sunt în siguranță. Plățile se trimit manual, în cel mult 15 zile lucrătoare de la aprobarea postării.
             </Link>
