@@ -1,6 +1,7 @@
 'use client'
 import { campaignName } from '@/lib/campaign-name'
 import PartnersShowcase from '@/components/brand/PartnersShowcase'
+import RecentClips from '@/components/brand/RecentClips'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -686,6 +687,9 @@ export default function BrandDashboard() {
           )
         })}
       </section>
+
+      {/* POSTĂRI RECENTE (ca în dashboardul influencerilor) */}
+      <RecentClips />
 
       {/* ACTIVITATE + REZULTATE */}
       <section className="bd-bottom">
