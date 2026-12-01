@@ -19,6 +19,7 @@ type Clip = {
   platform: 'TikTok' | 'Instagram'
 }
 type Stats = { influencers: number; campaigns: number; brands: number; completedCampaigns: number }
+type BrandReview = { rating: number; comment: string; brand: { name: string; logo: string | null; industry: string | null } }
 type Review = { rating: number; comment: string; influencer: { name: string; avatar: string | null; niches?: string[] } | null }
 
 const FEED_SIZE = 5
@@ -119,11 +120,13 @@ export default function HomePage() {
   const [clips, setClips] = useState<Clip[]>([])
   const [brands, setBrands] = useState<string[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
+  const [brandReviews, setBrandReviews] = useState<BrandReview[]>([])
 
   // Date publice (prin rute API — fără RLS pentru vizitatori)
   useEffect(() => {
     fetch('/api/public/stats', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.influencers === 'number') setStats(d) }).catch(() => {})
     fetch('/api/public/clips').then(r => r.ok ? r.json() : null).then(d => setClips((Array.isArray(d?.clips) ? d.clips : []).filter((c: any) => c && c.id && c.display_name))).catch(() => {})
+    fetch('/api/public/brand-reviews').then(r => r.ok ? r.json() : null).then(d => setBrandReviews((Array.isArray(d?.reviews) ? d.reviews : []).filter((r: any) => r && r.comment && r.brand?.name))).catch(() => {})
     fetch('/api/public/influencer-reviews').then(r => r.ok ? r.json() : null).then(d => setReviews((Array.isArray(d?.reviews) ? d.reviews : []).filter((r: any) => r && r.comment))).catch(() => {})
     const loadBrands = (table: string) => createClient().from(table).select('name').not('name', 'is', null)
       .order('created_at', { ascending: false }).limit(24)
@@ -303,6 +306,29 @@ export default function HomePage() {
           <Link href="/auth/register?type=influencer" className="af-btn af-btn-ink">Intră ca influencer</Link>
         </div>
       </section>
+
+      {/* RECENZII BRANDURI (reale, cu acordul brandului) */}
+      {brandReviews.length > 0 && (
+        <section className="af-reviews">
+          <div className="af-wrap af-section">
+            <h2 className="af-h2">Ce spun brandurile</h2>
+            <div className="af-review-grid">
+              {brandReviews.slice(0, 3).map((r, i) => (
+                <figure key={i} className="af-review" style={{ borderTopColor: ['#7040f0', '#22c8f0', '#3090f0'][i % 3] }}>
+                  <div className="af-stars" aria-label={`${r.rating} din 5 stele`}>
+                    {Array.from({ length: r.rating || 5 }).map((_, j) => <Star key={j} size={14} fill="#7040f0" color="#7040f0" />)}
+                  </div>
+                  <blockquote>„{r.comment}”</blockquote>
+                  <figcaption>
+                    <Avatar name={r.brand.name} src={r.brand.logo} index={i + 1} size={36} />
+                    <span><b>{r.brand.name}</b><br />{r.brand.industry ? `${r.brand.industry} · ` : ''}Brand pe AddFame</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* RECENZII REALE */}
       {reviews.length > 0 && (

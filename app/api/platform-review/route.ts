@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await userClient.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Neautentificat' }, { status: 401 })
 
-    const { rating, comment, role } = await req.json()
+    const { rating, comment, role, publicOk } = await req.json()
     if (!rating || rating < 1 || rating > 5) {
       return NextResponse.json({ error: 'Rating invalid' }, { status: 400 })
     }
@@ -24,16 +24,16 @@ export async function POST(req: NextRequest) {
     const { data: before } = await admin.from('platform_reviews').select('user_id').eq('user_id', user.id).maybeSingle()
     const isFirst = !before
 
-    // Upsert — un singur review per user
-    const { error } = await admin
-      .from('platform_reviews')
-      .upsert({
-        user_id: user.id,
-        role: role || 'influencer',
-        rating,
-        comment: comment?.trim() || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'user_id' })
+    // Upsert — un singur review per user. public_ok = acordul pentru homepage (coloana vine din SQL 72)
+    const row = {
+      user_id: user.id,
+      role: role || 'influencer',
+      rating,
+      comment: comment?.trim() || null,
+      updated_at: new Date().toISOString(),
+    }
+    let { error } = await admin.from('platform_reviews').upsert({ ...row, public_ok: publicOk === true }, { onConflict: 'user_id' })
+    if (error && /public_ok/.test(error.message)) ({ error } = await admin.from('platform_reviews').upsert(row, { onConflict: 'user_id' }))
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

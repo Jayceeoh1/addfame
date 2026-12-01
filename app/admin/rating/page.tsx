@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Star, RefreshCw, Download, Search } from 'lucide-react'
-import { adminPlatformReviews, type PlatformReviewRow } from '@/app/actions/platform-reviews'
+import { adminPlatformReviews, adminSetReviewHidden, type PlatformReviewRow } from '@/app/actions/platform-reviews'
 
 const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -26,6 +26,12 @@ export default function AdminRatingPage() {
     setRows(r.rows)
   }
   useEffect(() => { load() }, [])
+
+  async function toggleHidden(r: PlatformReviewRow) {
+    const res: any = await adminSetReviewHidden(r.user_id, !r.hidden)
+    if (res?.error) { setErr(res.error); return }
+    setRows(rs => rs.map(x => x.user_id === r.user_id ? { ...x, hidden: !r.hidden } : x))
+  }
 
   const stats = useMemo(() => {
     const total = rows.length
@@ -125,6 +131,17 @@ export default function AdminRatingPage() {
                   {r.instagram && <a href={`https://instagram.com/${r.instagram}`} target="_blank" rel="noreferrer" style={{ color: '#5a35e6', fontWeight: 700 }}>@{r.instagram}</a>}
                 </div>
                 {r.comment && <p style={{ margin: '10px 0 0', fontSize: 14, lineHeight: 1.5, wordBreak: 'break-word' }}>{r.comment}</p>}
+                {r.comment && r.rating >= 4 && (r.role !== 'brand' || r.public_ok) && (
+                  <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+                    <span style={{ fontWeight: 800, color: r.hidden ? '#6a6690' : '#14532d' }}>{r.hidden ? 'Ascunsă de pe homepage' : 'Poate apărea pe homepage'}</span>
+                    <button onClick={() => toggleHidden(r)} style={{ height: 30, padding: '0 12px', borderRadius: 8, border: '1.5px solid #e5e3f3', background: '#fff', fontWeight: 800, fontSize: 12, cursor: 'pointer' }}>
+                      {r.hidden ? 'Arată pe homepage' : 'Ascunde de pe homepage'}
+                    </button>
+                  </div>
+                )}
+                {r.role === 'brand' && r.comment && r.rating >= 4 && !r.public_ok && (
+                  <div style={{ marginTop: 10, fontSize: 12.5, color: '#6a6690' }}>Brandul nu a bifat acordul pentru homepage.</div>
+                )}
               </div>
             )
           })}

@@ -18,6 +18,18 @@ export type PlatformReviewRow = {
   instagram: string | null
   influencer_id: string | null
   brand_id: string | null
+  public_ok: boolean
+  hidden: boolean
+}
+
+/** Admin: scoate/pune la loc o recenzie de pe homepage (rămâne în listă oricum). */
+export async function adminSetReviewHidden(userId: string, hidden: boolean) {
+  const auth = await requireAdmin()
+  if ('error' in auth) return { error: auth.error }
+  const admin = createAdminClient()
+  const { error } = await admin.from('platform_reviews').update({ hidden: !!hidden }).eq('user_id', userId)
+  if (error) return { error: /hidden/.test(error.message) ? 'Rulează întâi SQL 72.' : error.message }
+  return { success: true as const }
 }
 
 export async function adminPlatformReviews() {
@@ -63,6 +75,7 @@ export async function adminPlatformReviews() {
       email, phone: inf?.phone || br?.phone || null,
       instagram: inf ? igHandleOf(inf) : null,
       influencer_id: inf?.id || null, brand_id: br?.id || null,
+      public_ok: r.public_ok === true, hidden: r.hidden === true,
     })
   }
   return { success: true as const, rows }

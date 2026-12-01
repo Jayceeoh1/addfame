@@ -2,6 +2,7 @@
 import { campaignName } from '@/lib/campaign-name'
 import PartnersShowcase from '@/components/brand/PartnersShowcase'
 import RecentClips from '@/components/brand/RecentClips'
+import BrandReviewCard from '@/components/brand/BrandReviewCard'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -690,6 +691,9 @@ export default function BrandDashboard() {
 
       {/* POSTĂRI RECENTE (ca în dashboardul influencerilor) */}
       <RecentClips />
+
+      {/* RECENZIE DESPRE ADDFAME (doar pentru brandurile care au lucrat deja cu creatori) */}
+      {collabs.some((c: any) => c.status === 'COMPLETED') && <BrandReviewCard />}
 
       {/* ACTIVITATE + REZULTATE */}
       <section className="bd-bottom">

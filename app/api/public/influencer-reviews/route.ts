@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const admin = createAdminClient()
 
-    const { data: reviews } = await admin
+    const base = () => admin
       .from('platform_reviews')
       .select('rating, comment, user_id')
       .eq('role', 'influencer')
@@ -13,6 +13,9 @@ export async function GET() {
       .not('comment', 'is', null)
       .order('created_at', { ascending: false })
       .limit(5)
+    // fără recenziile ascunse din admin (coloana vine din SQL 72; până atunci, ca înainte)
+    let { data: reviews, error } = await base().eq('hidden', false)
+    if (error) ({ data: reviews } = await base())
 
     if (!reviews?.length) return NextResponse.json({ reviews: [] })
 
