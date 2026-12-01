@@ -177,6 +177,9 @@ export async function submitLesson(id: string, answers: number[]) {
     if (insErr && insErr.code !== '23505') return { error: 'Nu am putut salva rezultatul. Încearcă din nou.' }
   }
 
+  // ultimele răspunsuri trimise, ca adminul să le vadă (coloana vine din SQL 71; fără ea, merge oricum)
+  try { await admin.from('academy_progress').update({ last_answers: answers }).eq('influencer_id', inf.id).eq('lesson_id', id) } catch { /* opțional */ }
+
   // Puncte: o singură dată, la prima trecere (doar profil aprobat). Condiția pe passed_at oprește dublarea.
   let points = 0
   let firstPass = false
@@ -427,6 +430,48 @@ export async function adminAcademyPeople() {
     }
   }).sort((a, b) => String(b.last || '').localeCompare(String(a.last || '')))
   return { success: true as const, people }
+}
+
+/** Admin → Academy Members: lecțiile pentru membri deja deschise și progresul fiecărui creator (scoruri + răspunsuri). */
+export async function adminMembersCourse(influencerIds: string[]) {
+  const auth = await requireAdmin()
+  if ('error' in auth) return auth
+  const admin = createAdminClient()
+  const { data: ls, error } = await admin.from('academy_lessons')
+    .select('id, title, position, questions, pass_min, release_at')
+    .eq('published', true).eq('members_only', true).order('position').order('created_at')
+  if (error) return { error: NOT_READY }
+  const now = Date.now()
+  const open = (ls || []).filter((l: any) => !l.release_at || new Date(l.release_at).getTime() <= now)
+  const upcoming = (ls || []).length - open.length
+  const lessons = open.map((l: any) => {
+    const questions = cleanQuestions(l.questions)
+    return { id: l.id as string, title: l.title as string, questions, needed: passNeeded(l.pass_min, questions.length) }
+  })
+  const ids = Array.from(new Set((influencerIds || []).filter(Boolean))).slice(0, 2000)
+  const rows: any[] = []
+  if (lessons.length && ids.length) {
+    for (let k = 0; k < ids.length; k += 200) {
+      const { data } = await admin.from('academy_progress').select('*')
+        .in('influencer_id', ids.slice(k, k + 200)).in('lesson_id', lessons.map(l => l.id))
+      rows.push(...(data || []))
+    }
+  }
+  const arr = (v: any, n: number): (number | null)[] => {
+    if (Array.isArray(v)) return Array.from({ length: n }, (_, i) => Number.isInteger(v[i]) ? v[i] : null)
+    if (v && typeof v === 'object') return Array.from({ length: n }, (_, i) => Number.isInteger(v[String(i)]) ? v[String(i)] : null)
+    return Array.from({ length: n }, () => null)
+  }
+  const progress = rows.map((r: any) => {
+    const n = lessons.find(l => l.id === r.lesson_id)?.questions.length || 0
+    return {
+      influencerId: r.influencer_id as string, lessonId: r.lesson_id as string,
+      attempts: Number(r.attempts || 0), passedAt: (r.passed_at as string | null) || null, updatedAt: (r.updated_at || r.created_at || null) as string | null,
+      firstScore: r.first_score ?? null, firstTotal: r.first_total ?? null, bestScore: r.best_score ?? null, lastScore: r.last_score ?? null, total: r.total ?? null,
+      firstAnswers: arr(r.first_answers, n), lastAnswers: r.last_answers ? arr(r.last_answers, n) : null,
+    }
+  })
+  return { success: true as const, lessons, upcoming, progress }
 }
 
 /** Admin: resetează Academia pentru un creator (scade punctele primite, șterge certificatul și progresul). */
