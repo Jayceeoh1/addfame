@@ -317,8 +317,10 @@ export default function InfluencerDashboard() {
 
       // Postări recente pe platformă — din API-ul public (nu citim colaborările altora din browser)
       try {
-        const res = await fetch('/api/public/clips')
-        const json = res.ok ? await res.json() : null
+        // postările alese de admin (Admin → Setări) au prioritate; altfel ultimele postări
+        const getClips = (u: string) => fetch(u).then(r => (r.ok ? r.json() : null)).then(j => (Array.isArray(j?.clips) ? j.clips : [])).catch(() => [])
+        const featured = await getClips('/api/public/featured-clips')
+        const json = { clips: featured.length ? featured : await getClips('/api/public/clips') }
         if (json && Array.isArray(json.clips)) {
           setRecentClips(json.clips.slice(0, 5).map((c: any) => ({
             id: c.id,
