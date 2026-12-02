@@ -14,6 +14,8 @@ export async function GET() {
     const admin = createAdminClient()
     const { data: s } = await admin.from('platform_settings').select('value').eq('key', FEATURED_KEY).maybeSingle()
     const urls: string[] = Array.isArray((s?.value as any)?.urls) ? (s!.value as any).urls.filter((u: any) => typeof u === 'string') : []
+    // pozele încărcate de admin pentru postările care nu vin din colaborări AddFame
+    const thumbs: Record<string, string> = ((s?.value as any)?.thumbs && typeof (s!.value as any).thumbs === 'object') ? (s!.value as any).thumbs : {}
     if (!urls.length) return NextResponse.json({ clips: [] })
 
     const clips = []
@@ -28,7 +30,7 @@ export async function GET() {
       clips.push({
         id: c?.id || `f-${code}`,
         url,
-        thumbnail_url: (c as any)?.thumbnail_url || null,
+        thumbnail_url: thumbs[code] || (c as any)?.thumbnail_url || null,
         influencer: { name: shortName((c as any)?.influencers?.name) },
         campaign: { brand_name: (c as any)?.campaigns?.brand_name || '' },
         featured: true,
