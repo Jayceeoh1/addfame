@@ -6,22 +6,44 @@ import { useEffect, useState } from 'react'
 
 type Clip = { id: string; url: string; thumb: string | null; brand: string; creator: string }
 
+const SHOW = 5
+const ROTATE_MS = 4000
+const REFRESH_MS = 5 * 60 * 1000
+
 export default function RecentClips() {
   const [clips, setClips] = useState<Clip[]>([])
+  const [start, setStart] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  // ultimele postări (până la 40); se reîncarcă la 5 minute, ca să apară și cele noi
   useEffect(() => {
-    fetch('/api/public/clips')
+    let alive = true
+    const load = () => fetch('/api/public/clips?limit=40')
       .then(r => (r.ok ? r.json() : null))
       .then(json => {
-        if (!json || !Array.isArray(json.clips)) return
-        setClips(json.clips.slice(0, 5).map((c: any) => ({
+        if (!alive || !json || !Array.isArray(json.clips)) return
+        const seen = new Set<string>()
+        setClips(json.clips.filter((c: any) => c?.id && c?.url && !seen.has(c.id) && seen.add(c.id)).map((c: any) => ({
           id: c.id, url: c.url, thumb: c.thumbnail_url || null,
           brand: c.campaign?.brand_name || 'Brand',
           creator: String(c.influencer?.name || '').split(' ')[0] || 'Creator',
         })))
       })
       .catch(() => {})
+    load()
+    const id = setInterval(load, REFRESH_MS)
+    return () => { alive = false; clearInterval(id) }
   }, [])
+
+  // la 4 secunde postările se mută cu una la stânga și intră una nouă în dreapta; pauză cât ține mouse-ul pe ele sau cât tabul e ascuns
+  useEffect(() => {
+    if (clips.length <= SHOW || paused) return
+    const id = setInterval(() => { if (!document.hidden) setStart(s => (s + 1) % clips.length) }, ROTATE_MS)
+    return () => clearInterval(id)
+  }, [clips.length, paused])
+
   if (!clips.length) return null
+  const shown = Array.from({ length: Math.min(SHOW, clips.length) }, (_, i) => clips[(start + i) % clips.length])
 
   return (
     <section className="bd-card" style={{ padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -31,6 +53,9 @@ export default function RecentClips() {
         .rc-clip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
         .rc-clip::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 45%, rgba(10,8,40,.75)); }
         .rc-clip > :not(img) { position: relative; z-index: 1; }
+        .rc-clip.in { animation: rc-in .6s ease both; }
+        @keyframes rc-in { from { opacity: 0; transform: translateX(14px) scale(.97); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .rc-clip.in { animation: none; } }
         .rc-clip b, .rc-clip .rc-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         @media (max-width: 640px) { .rc-clips { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rc-clips > :nth-child(n+4) { display: none; } }
       `}</style>
@@ -40,9 +65,9 @@ export default function RecentClips() {
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c8f0' }} />live
         </span>
       </div>
-      <div className="rc-clips">
-        {clips.map(c => (
-          <a key={c.id} href={c.url} target="_blank" rel="noopener noreferrer" className="rc-clip">
+      <div className="rc-clips" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-live="off">
+        {shown.map((c, i) => (
+          <a key={c.id} href={c.url} target="_blank" rel="noopener noreferrer" className={`rc-clip${i === shown.length - 1 && start > 0 ? ' in' : ''}`}>
             {c.thumb && <img src={c.thumb} alt="" />}
             <span style={{ position: 'absolute', top: 8, right: 8, fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 6, background: 'rgba(0,0,0,.55)' }}>{c.url.includes('tiktok') ? 'TikTok' : 'Reel'}</span>
             <b style={{ fontSize: 12 }}>{c.brand}</b>
