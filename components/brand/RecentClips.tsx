@@ -3,6 +3,7 @@
 // Dashboard brand: ultimele postări ale creatorilor pe AddFame (aceeași secțiune ca în dashboardul influencerilor).
 // Datele vin din API-ul public /api/public/clips (colaborări finalizate cu link de Instagram/TikTok).
 import { useEffect, useState } from 'react'
+import { postCode } from '@/lib/featured-clips'
 
 type Clip = { id: string; url: string; thumb: string | null; brand: string; creator: string }
 
@@ -15,21 +16,22 @@ export default function RecentClips() {
   const [start, setStart] = useState(0)
   const [paused, setPaused] = useState(false)
 
-  // ultimele postări (până la 40); se reîncarcă la 5 minute, ca să apară și cele noi
+  // întâi postările alese de admin (Admin → Setări), apoi ultimele postări (până la 40);
+  // se reîncarcă la 5 minute, ca să apară și cele noi
   useEffect(() => {
     let alive = true
-    const load = () => fetch('/api/public/clips?limit=40')
-      .then(r => (r.ok ? r.json() : null))
-      .then(json => {
-        if (!alive || !json || !Array.isArray(json.clips)) return
-        const seen = new Set<string>()
-        setClips(json.clips.filter((c: any) => c?.id && c?.url && !seen.has(c.id) && seen.add(c.id)).map((c: any) => ({
-          id: c.id, url: c.url, thumb: c.thumbnail_url || null,
-          brand: c.campaign?.brand_name || 'Brand',
-          creator: String(c.influencer?.name || '').split(' ')[0] || 'Creator',
-        })))
-      })
-      .catch(() => {})
+    const get = (u: string) => fetch(u).then(r => (r.ok ? r.json() : null)).then(j => (Array.isArray(j?.clips) ? j.clips : [])).catch(() => [])
+    const load = () => Promise.all([get('/api/public/featured-clips'), get('/api/public/clips?limit=40')]).then(([featured, recent]) => {
+      if (!alive) return
+      const seen = new Set<string>()
+      const key = (c: any) => postCode(c.url) || c.id
+      const list = [...featured, ...recent].filter((c: any) => c?.id && c?.url && !seen.has(key(c)) && seen.add(key(c)))
+      setClips(list.map((c: any) => ({
+        id: c.id, url: c.url, thumb: c.thumbnail_url || null,
+        brand: c.campaign?.brand_name || (c.featured ? 'Postare AddFame' : 'Brand'),
+        creator: String(c.influencer?.name || '').split(' ')[0] || (c.featured ? '' : 'Creator'),
+      })))
+    })
     load()
     const id = setInterval(load, REFRESH_MS)
     return () => { alive = false; clearInterval(id) }

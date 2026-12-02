@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { getAllPlatformSettings, updatePlatformSettings } from '@/app/actions/admin'
+import FeaturedClipsAdmin from '@/components/admin/FeaturedClipsAdmin'
 import {
   Settings, Save, RotateCcw, DollarSign, TrendingUp, Clock,
   Percent, Eye, CheckCircle, AlertCircle, ChevronRight,
@@ -241,6 +242,8 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </div>
+
+        <FeaturedClipsAdmin />
 
         {/* Tabs */}
         <div className="flex items-center gap-1 mb-8 bg-white rounded-2xl p-1.5 border border-gray-100 w-fit shadow-sm">
