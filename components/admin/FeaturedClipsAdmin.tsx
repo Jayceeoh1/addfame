@@ -1,7 +1,7 @@
 'use client'
 
 // Admin → Setări: postările alese pentru „Postări recente pe AddFame” din dashboardul de branduri.
-// Apar primele, în ordinea de aici; după ele se rotesc ultimele postări din colaborări.
+// Când lista nu e goală, brandurile văd doar aceste postări, fixe (fără rotație).
 // Postările din campanii AddFame își iau singure poza; pentru celelalte încarci tu un screenshot.
 import { useEffect, useState } from 'react'
 import { getPlatformSettings, updatePlatformSettings } from '@/app/actions/admin'
@@ -66,7 +66,7 @@ export default function FeaturedClipsAdmin() {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-6 shadow-sm">
       <p className="text-sm font-black text-gray-900 mb-1">Postări alese pentru dashboardul de branduri</p>
-      <p className="text-xs text-gray-500 mb-3">Câte un link de Instagram sau TikTok pe rând (maxim {MAX_FEATURED}). Apar primele la „Postări recente pe AddFame”, în ordinea de aici; după ele se rotesc ultimele postări din colaborări. Postările din campanii AddFame își iau singure poza; pentru celelalte încarcă mai jos un screenshot.</p>
+      <p className="text-xs text-gray-500 mb-3">Câte un link de Instagram sau TikTok pe rând (maxim {MAX_FEATURED}). La „Postări recente pe AddFame” se arată doar acestea, fixe, în ordinea de aici (primele 5; pe telefon primele 3). Dacă golești lista, revin ultimele postări din colaborări, care se schimbă singure. Postările din campanii AddFame își iau singure poza; pentru celelalte încarcă mai jos un screenshot.</p>
       <textarea value={text} onChange={e => { setText(e.target.value); setMsg(null) }} rows={6}
         placeholder={'https://www.instagram.com/reel/…\nhttps://www.instagram.com/p/…'}
         className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-900 outline-none focus:border-indigo-400 font-mono" />

@@ -15,9 +15,11 @@ export default function RecentClips() {
   const [clips, setClips] = useState<Clip[]>([])
   const [start, setStart] = useState(0)
   const [paused, setPaused] = useState(false)
+  // true = adminul a ales postările (Admin → Setări): se arată doar ele, fixe, fără rotație
+  const [fixed, setFixed] = useState(false)
 
-  // întâi postările alese de admin (Admin → Setări), apoi ultimele postări (până la 40);
-  // se reîncarcă la 5 minute, ca să apară și cele noi
+  // dacă adminul a ales postări (Admin → Setări), se arată doar acelea;
+  // altfel ultimele postări (până la 40), reîncărcate la 5 minute ca să apară și cele noi
   useEffect(() => {
     let alive = true
     const get = (u: string) => fetch(u).then(r => (r.ok ? r.json() : null)).then(j => (Array.isArray(j?.clips) ? j.clips : [])).catch(() => [])
@@ -25,7 +27,8 @@ export default function RecentClips() {
       if (!alive) return
       const seen = new Set<string>()
       const key = (c: any) => postCode(c.url) || c.id
-      const list = [...featured, ...recent].filter((c: any) => c?.id && c?.url && !seen.has(key(c)) && seen.add(key(c)))
+      setFixed(featured.length > 0)
+      const list = (featured.length ? featured : recent).filter((c: any) => c?.id && c?.url && !seen.has(key(c)) && seen.add(key(c)))
       setClips(list.map((c: any) => ({
         id: c.id, url: c.url, thumb: c.thumbnail_url || null,
         brand: c.campaign?.brand_name || (c.featured ? 'Postare AddFame' : 'Brand'),
@@ -39,10 +42,10 @@ export default function RecentClips() {
 
   // la 4 secunde postările se mută cu una la stânga și intră una nouă în dreapta; pauză cât ține mouse-ul pe ele sau cât tabul e ascuns
   useEffect(() => {
-    if (clips.length <= SHOW || paused) return
+    if (fixed || clips.length <= SHOW || paused) return
     const id = setInterval(() => { if (!document.hidden) setStart(s => (s + 1) % clips.length) }, ROTATE_MS)
     return () => clearInterval(id)
-  }, [clips.length, paused])
+  }, [clips.length, paused, fixed])
 
   if (!clips.length) return null
   const shown = Array.from({ length: Math.min(SHOW, clips.length) }, (_, i) => clips[(start + i) % clips.length])
