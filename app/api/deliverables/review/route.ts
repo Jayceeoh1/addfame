@@ -58,19 +58,19 @@ export async function POST(req: NextRequest) {
     if (!upd?.length) return NextResponse.json({ error: 'Draftul a fost deja revizuit.' }, { status: 409 })
 
     await notify(admin, access.influencerUserId,
-      action === 'approve' ? 'Draft aprobat' : 'Brandul cere modificări',
+      action === 'approve' ? 'Material aprobat' : 'Brandul cere modificări',
       action === 'approve'
-        ? `Draftul tău pentru „${access.title}” a fost aprobat. Poți posta.`
-        : `Brandul a cerut modificări la draftul pentru „${access.title}”. Ai ${round === 1 ? '48' : '24'} de ore să trimiți versiunea nouă.`,
+        ? `Materialul tău pentru „${access.title}” a fost aprobat. Poți posta.`
+        : `Brandul a cerut modificări la materialul pentru „${access.title}”. Ai ${round === 1 ? '48' : '24'} de ore să încarci varianta nouă.`,
       '/influencer/collaborations')
     if (action === 'approve') {
       await postDraftMessage(admin, d.collaboration_id, user.id, 'approved',
-        `Draftul v${d.version} a fost aprobat. Poți posta exact varianta aprobată.`)
+        `Materialul v${d.version} a fost aprobat. Poți posta exact varianta aprobată.`)
     } else {
       const { data: cs } = await admin.from('deliverable_draft_comments')
         .select('at_second, body').eq('draft_id', draftId).eq('author_role', 'brand').order('at_second', { ascending: true })
       await postDraftMessage(admin, d.collaboration_id, user.id, 'changes',
-        `Cer modificări la draftul v${d.version}: ${text}${summarizeComments(cs || [])}\n\nTermen pentru versiunea nouă: ${dueAt!.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (runda ${round} din ${MAX_REVISION_ROUNDS}).`)
+        `Cer modificări la materialul v${d.version}: ${text}${summarizeComments(cs || [])}\n\nTermen pentru varianta nouă: ${dueAt!.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} (runda ${round} din ${MAX_REVISION_ROUNDS}).`)
     }
     // WhatsApp / Telegram / email către creator (nu blochează răspunsul dacă eșuează)
     const alerts = await alertDraftDecision(admin, d.collaboration_id, action === 'approve', { note: text || null, due: dueAt })

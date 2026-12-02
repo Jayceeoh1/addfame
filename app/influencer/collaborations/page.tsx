@@ -20,6 +20,7 @@ import { InstagramIcon, TikTokIcon as TikTokSVG, YoutubeIcon, TwitterXIcon, Link
 import { PostStatsForm } from '@/components/shared/PostStatsForm'
 import { LeaveReview } from '@/components/shared/leave-review'
 import DraftReview from '@/components/shared/DraftReview'
+import { canUploadMaterial, reviewInfluencerNote } from '@/lib/review-required'
 import DisputeButton from '@/components/shared/DisputeButton'
 
 type Collaboration = {
@@ -27,6 +28,8 @@ type Collaboration = {
   campaign_id: string
   admin_invited?: boolean | null
   draft_status?: string | null
+  // verificarea materialului cerută de brand (campaigns.review_required, SQL 73)
+  review_required?: boolean | null
   status: string
   created_at: string
   reserved_amount?: number
@@ -273,8 +276,15 @@ const isPickupBarter = (c: any) => c.campaigns?.campaign_type === 'BARTER' && c.
 const isPendingReview = (c: any) =>
   c.status === 'ACTIVE' && !!c.deliverable_submitted_at && !c.deliverable_approved_at && !c.deliverable_rejected_at
 const isRejectedPost = (c: any) => c.status === 'ACTIVE' && !!c.deliverable_rejected_at && !c.deliverable_submitted_at
-// Există un draft video care nu e încă aprobat de brand → nu se postează și nu se trimite dovada
-const waitingDraft = (c: any) => c.status === 'ACTIVE' && !c.deliverable_submitted_at && (c.draft_status === 'pending' || c.draft_status === 'changes_requested')
+// Materialul pentru verificare nu e încă aprobat de brand → nu se postează și nu se trimite dovada.
+// Dacă brandul a cerut verificarea, așteptăm și când materialul nici n-a fost încărcat (după ce produsul a ajuns).
+const waitingDraft = (c: any) => {
+  if (c.status !== 'ACTIVE' || c.deliverable_submitted_at) return false
+  if (c.draft_status === 'pending' || c.draft_status === 'changes_requested') return true
+  if (c.review_required === true && c.draft_status !== 'approved') return !needsAddress(c) && !(isDeliveryBarter(c) && !c.package_received_at)
+  return false
+}
+const needsMaterial = (c: any) => waitingDraft(c) && !c.draft_status
 const needsAddress = (c: any) => c.status === 'ACTIVE' && isDeliveryBarter(c) && !c.delivery_name
 const isLatePost = (c: any) =>
   c.status === 'ACTIVE' && !!c.package_received_at && !c.deliverable_submitted_at && !!c.post_deadline_days &&
@@ -299,7 +309,7 @@ function collabStatus(c: any, expired: boolean): Pastel {
   if (c.status === 'ACTIVE') {
     if (isPendingReview(c)) return { label: 'În revizuire la brand', ...AMB }
     if (isRejectedPost(c)) return { label: 'Post respins', ...RED }
-    if (waitingDraft(c)) return c.draft_status === 'pending' ? { label: 'Draft la brand', ...AMB } : { label: 'Modificări cerute la draft', ...ORG }
+    if (waitingDraft(c)) return needsMaterial(c) ? { label: 'Încarcă materialul', ...AMB } : c.draft_status === 'pending' ? { label: 'Material la verificare', ...AMB } : { label: 'Modificări cerute', ...ORG }
     if (isLatePost(c)) return { label: 'Întârziat', ...ORG }
     if (needsAddress(c)) return { label: 'Adresă necesară', ...AMB }
     if (isDeliveryBarter(c) && !c.package_received_at) return { label: c.package_sent_at ? 'Colet în drum' : 'Colet în pregătire', ...BLU }
@@ -504,6 +514,9 @@ function DeliverableSection({ collab, onUpdated }: { collab: Collaboration; onUp
     }
     if (!licenseConsent) { setError('Trebuie să accepți acordul de utilizare a conținutului pentru a trimite dovada'); return }
     if (briefBlocks) { setError('Bifează „Am citit și respect brieful” (sus, în Brieful tău) înainte să trimiți postarea.'); return }
+    if ((collab as any).review_required === true && (collab as any).draft_status !== 'approved') {
+      setError('Brandul vrea să verifice materialul înainte de postare. Încarcă videoclipul la „Materialul pentru verificare” și așteaptă aprobarea.'); return
+    }
     // screenshot-ul e opțional: linkul postării ajunge (unii creatori nu reușesc să încarce poza de pe telefon)
     setSaving(true); setError(null)
     const sb = createClient()
@@ -863,7 +876,14 @@ export default function CollaborationsPage() {
       if (!error && data) {
         // statusul ultimului draft video (pentru nota „Trimite dovada”); fără el pagina merge ca înainte
         const st: Record<string, string> = await fetch('/api/deliverables/mine').then(r => r.ok ? r.json() : {}).then((j: any) => j?.statuses || {}).catch(() => ({}))
-        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null })))
+        // verificarea cerută de brand: separat, ca pagina să meargă și înainte de SQL 73
+        const campIds = Array.from(new Set((data as any[]).map(c => c.campaign_id).filter(Boolean)))
+        const rr: Record<string, boolean | null> = {}
+        if (campIds.length) {
+          const { data: rows, error: rrErr } = await sb.from('campaigns').select('id, review_required').in('id', campIds)
+          if (!rrErr) for (const r of rows || []) rr[(r as any).id] = (r as any).review_required ?? null
+        }
+        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null, review_required: rr[c.campaign_id] ?? null })))
       }
     } catch (e) { console.error(e) }
     finally { setLoading(false) }
@@ -1262,18 +1282,23 @@ export default function CollaborationsPage() {
         {(c.status === 'ACTIVE' || c.status === 'COMPLETED') && (
           <>
           <CollabBrief collabId={c.id} />
-          <DraftReview collabId={c.id} role="influencer" canUpload={c.status === 'ACTIVE'} />
+          {c.status === 'ACTIVE' && !c.deliverable_submitted_at && reviewInfluencerNote(c.review_required ?? null) && !c.draft_status && (
+            <div className="iu-xs" style={{ fontWeight: 700, color: '#4a4770' }}>{reviewInfluencerNote(c.review_required ?? null)}</div>
+          )}
+          <DraftReview collabId={c.id} role="influencer" canUpload={c.status === 'ACTIVE' && canUploadMaterial(c.review_required ?? null)} required={c.review_required ?? null} />
           <DisputeButton collabId={c.id} role="influencer" />
           </>
         )}
 
         {/* Dovadă: de trimis / în revizuire */}
         {waitingDraft(c) && (
-          <Note tone="amber" title={c.draft_status === 'pending' ? 'Așteaptă aprobarea draftului' : 'Brandul a cerut modificări la draft'}>
+          <Note tone="amber" title={needsMaterial(c) ? 'Încarcă materialul pentru verificare' : c.draft_status === 'pending' ? 'Materialul tău e la verificare' : 'Brandul a cerut modificări'}>
             <span className="iu-xs">
-              {c.draft_status === 'pending'
-                ? 'Nu posta încă. După ce brandul aprobă draftul, publici exact varianta aprobată și trimiți aici linkul postării.'
-                : 'Trimite o versiune nouă a draftului mai sus. Postezi abia după aprobare.'}
+              {needsMaterial(c)
+                ? 'Brandul vrea să vadă videoclipul înainte să-l postezi. Încarcă-l mai sus. După ce brandul îl aprobă, îl postezi și trimiți aici linkul postării.'
+                : c.draft_status === 'pending'
+                ? 'Nu posta încă. După ce brandul aprobă materialul, publici exact varianta aprobată și trimiți aici linkul postării.'
+                : 'Încarcă mai sus varianta nouă a materialului. Postezi abia după aprobare.'}
             </span>
           </Note>
         )}
@@ -1430,7 +1455,9 @@ export default function CollaborationsPage() {
       else if (isDeliveryBarter(c) && !c.package_received_at && c.package_sent_at) main = <button className="iu-btn p" onClick={() => confirmPackageReceived(c)}><Package size={15} /> Am primit coletul</button>
       else if (isPickupBarter(c) && !c.checked_in_at) main = <button className="iu-btn p" onClick={toggle}><Check size={15} /> Check-in</button>
       else if (isPendingReview(c)) main = <Link href={`/influencer/inbox?collab=${c.id}`} className="iu-btn"><MessageSquare size={15} /> Deschide chat</Link>
-      else if (waitingDraft(c)) main = <button className="iu-btn" onClick={toggle}><Eye size={15} /> Vezi draftul</button>
+      else if (waitingDraft(c)) main = needsMaterial(c)
+        ? <button className="iu-btn p" onClick={toggle}><Upload size={15} /> Încarcă materialul</button>
+        : <button className="iu-btn" onClick={toggle}><Eye size={15} /> Vezi materialul</button>
       else if (!c.deliverable_submitted_at && !(isDeliveryBarter(c) && !c.package_received_at)) main = <button className="iu-btn p" onClick={() => setDeliverableModalId(c.id)}><Upload size={15} /> Trimite dovada</button>
       else main = <Link href={`/influencer/inbox?collab=${c.id}`} className="iu-btn"><MessageSquare size={15} /> Deschide chat</Link>
     } else if (c.status === 'COMPLETED') {

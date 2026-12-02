@@ -75,6 +75,6 @@ export async function notifyDraftDecision(chatId: number, approved: boolean, cam
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const url = `${APP_URL}/influencer/collaborations`
   await sendTelegram(chatId, approved
-    ? `✅ <b>Draft aprobat — poți posta!</b>\n\n${esc(campaign)}\n\nPublică exact varianta aprobată, apoi trimite linkul postării în AddFame.\n<a href="${url}">Deschide colaborarea →</a>`
-    : `✏️ <b>Brandul cere modificări la draft</b>\n\n${esc(campaign)}${note ? `\n\n„${esc(note.slice(0, 300))}”` : ''}\n\nNu posta încă. Trimite versiunea nouă din AddFame.\n<a href="${url}">Vezi modificările →</a>`)
+    ? `✅ <b>Material aprobat — poți posta!</b>\n\n${esc(campaign)}\n\nPublică exact varianta aprobată, apoi trimite linkul postării în AddFame.\n<a href="${url}">Deschide colaborarea →</a>`
+    : `✏️ <b>Brandul cere modificări la material</b>\n\n${esc(campaign)}${note ? `\n\n„${esc(note.slice(0, 300))}”` : ''}\n\nNu posta încă. Încarcă varianta nouă în AddFame.\n<a href="${url}">Vezi modificările →</a>`)
 }

@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createBarterCampaign, saveDraftBarterCampaign, publishBarterDraft } from '@/app/actions/barter-campaigns'
+import { REVIEW_OPTIONS, reviewLabel } from '@/lib/review-required'
 import { AIBriefGenerator } from '@/components/shared/AIBriefGenerator'
 import { InfluencerSlotsSelector, type FeeInfo } from '@/components/brand/InfluencerSlotsSelector'
 import { createClient } from '@/lib/supabase/client'
@@ -53,6 +54,7 @@ interface WizardData {
   story_include_product: boolean
   story_instructions: string
   auto_accept_influencers: boolean
+  review_required: boolean
   // Step 5 — Tasks Instagram
   tasks_stories_count: number
   tasks_include_post: boolean
@@ -658,6 +660,7 @@ const INITIAL: WizardData = {
   story_include_product: true,
   story_instructions: '',
   auto_accept_influencers: true,
+  review_required: true,
   tasks_stories_count: 0,
   tasks_include_post: false,
   tasks_ig_reel: false,
@@ -737,6 +740,7 @@ function BarterCampaignWizardContent() {
         pickup_lon: c.longitude || prev.pickup_lon,
         reservation_required: c.reservation_required ?? prev.reservation_required,
         auto_accept_influencers: c.auto_accept_influencers ?? prev.auto_accept_influencers,
+        review_required: typeof c.review_required === 'boolean' ? c.review_required : prev.review_required,
         story_include_instagram: c.story_include_instagram ?? prev.story_include_instagram,
         story_include_atmosphere: c.story_include_atmosphere ?? prev.story_include_atmosphere,
         story_include_product: c.story_include_product ?? prev.story_include_product,
@@ -929,6 +933,7 @@ function BarterCampaignWizardContent() {
         story_include_product: data.story_include_product,
         story_instructions: data.story_instructions,
         auto_accept_influencers: data.auto_accept_influencers,
+        review_required: data.review_required,
         tasks_stories_count: data.tasks_stories_count,
         tasks_include_post: data.tasks_include_post,
         tasks_ig_reel: data.tasks_ig_reel,
@@ -1012,6 +1017,7 @@ function BarterCampaignWizardContent() {
         story_include_product: data.story_include_product,
         story_instructions: data.story_instructions,
         auto_accept_influencers: data.auto_accept_influencers,
+        review_required: data.review_required,
         tasks_stories_count: data.tasks_stories_count,
         tasks_include_post: data.tasks_include_post,
         tasks_ig_reel: data.tasks_ig_reel,
@@ -1393,6 +1399,19 @@ function BarterCampaignWizardContent() {
                   <b>Nu, verific eu</b>
                   <small>Aprob manual fiecare</small>
                 </OptionCard>
+              </div>
+            </div>
+
+            <div className="bz-f">
+              <p className="bz-lbl" style={{ margin: 0 }}>Vrei să vezi materialul înainte să fie postat?</p>
+              <div className="bz-grid2 keep">
+                {REVIEW_OPTIONS.map(o => (
+                  <OptionCard key={String(o.v)} center selected={data.review_required === o.v} onClick={() => set({ review_required: o.v })}>
+                    <span style={{ fontSize: 22 }}>{o.icon}</span>
+                    <b>{o.v ? 'Da, verific eu' : 'Nu, postează direct'}</b>
+                    <small>{o.desc}</small>
+                  </OptionCard>
+                ))}
               </div>
             </div>
           </Section>
@@ -1794,6 +1813,7 @@ function BarterCampaignWizardContent() {
                 value={`${data.tasks_stories_count} Instagram Stor${data.tasks_stories_count > 1 ? 'ies' : 'y'}${data.tasks_include_post ? ' + 1 Post' : ''}`}
               />
               <ReviewField label="Accept influenceri" value={data.auto_accept_influencers ? 'Automat' : 'Manual (eu aprob)'} />
+              <ReviewField label="Verificare material" value={reviewLabel(data.review_required)} />
               <ReviewField label="Categorii creatori" value={data.elig_tiers.length ? data.elig_tiers.map(k => TIERS.find(t => t.key === k)?.label || k).join(', ') : 'Toate'} />
               <ReviewField label="Nișe" value={data.elig_niches.length ? data.elig_niches.join(', ') : 'Toate'} />
               <ReviewField

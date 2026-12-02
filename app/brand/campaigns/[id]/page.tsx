@@ -28,6 +28,7 @@ import { getAcademyTiers } from '@/app/actions/academy'
 import EventApplicationsPanel from '@/components/events/EventApplicationsPanel'
 import CampaignInvoicesCard from '@/components/brand/campaigns/CampaignInvoicesCard'
 import RightsPanel from '@/components/brand/campaigns/RightsPanel'
+import ReviewSettingCard from '@/components/brand/campaigns/ReviewSettingCard'
 import BriefsPanel from '@/components/campaigns/BriefsPanel'
 import { listCampaignBriefs } from '@/app/actions/campaign-briefs'
 import { getBrandCollabHistory } from '@/app/actions/brand-history'
@@ -578,17 +579,21 @@ export default function CampaignDetailPage() {
 
       <CampaignMoney campaign={campaign} collabs={collabs} />
 
+      {campaign && campaign.campaign_type !== 'OPEN_CALL' && !['COMPLETED', 'REJECTED'].includes(campaign.status) && (
+        <ReviewSettingCard key={campaign.id} campaignId={campaign.id} value={campaign.review_required} />
+      )}
+
       {/* ── De revizuit ── */}
       {reviewItems.length > 0 && (
         <div className="card p-5 mb-5 card-anim" style={{ borderColor: '#fcd34d', background: '#fffbeb' }}>
           <p className="font-black text-amber-900 text-base mb-1">{reviewItems.length} {reviewItems.length === 1 ? 'livrabil așteaptă' : 'livrabile așteaptă'} răspunsul tău</p>
-          <p className="text-xs text-amber-800 mb-3">Apasă pe un creator ca să vezi draftul sau dovada postării și să decizi.</p>
+          <p className="text-xs text-amber-800 mb-3">Apasă pe un creator ca să vezi materialul pentru verificare sau dovada postării și să decizi.</p>
           <div className="flex flex-wrap gap-2">
             {reviewItems.map(({ c, draft, proof }) => (
               <button key={c.id} type="button" onClick={() => goToCollab(c.id)}
                 className="inline-flex items-center gap-2 bg-white border border-amber-300 hover:border-amber-500 rounded-xl px-3 py-2 text-sm font-bold text-gray-800 transition">
                 {influencerData[c.influencer_id]?.name || 'Creator'}
-                <span className="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">{draft ? 'Draft video' : 'Dovadă post'}{draft && proof ? ' + dovadă' : ''}</span>
+                <span className="text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">{draft ? 'Material de verificat' : 'Dovadă post'}{draft && proof ? ' + dovadă' : ''}</span>
               </button>
             ))}
           </div>

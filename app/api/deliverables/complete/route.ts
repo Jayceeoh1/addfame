@@ -45,15 +45,15 @@ export async function POST(req: NextRequest) {
 
     const extra = draftUploadState(access, null).extra
     await notify(admin, access.brandUserId,
-      extra ? 'Clip suplimentar de revizuit' : `Draft nou de revizuit (v${d.version})`,
+      extra ? 'Clip suplimentar de revizuit' : `Material nou de verificat (v${d.version})`,
       extra
         ? `${access.influencerName} a trimis un clip suplimentar pentru „${access.title}”.`
-        : `${access.influencerName} a trimis un draft video pentru „${access.title}”.`,
+        : `${access.influencerName} a trimis videoclipul pentru verificare la „${access.title}”.`,
       '/brand/collaborations')
     await postDraftMessage(admin, d.collaboration_id, user.id, 'uploaded',
       extra
         ? `Am trimis un clip suplimentar (v${d.version}) pentru „${access.title}”. Îl poți revizui acum.`
-        : `Am trimis draftul video v${d.version} pentru „${access.title}”. Îl poți revizui acum.`, 'influencer')
+        : `Am trimis materialul pentru verificare (v${d.version}) la „${access.title}”. Îl poți verifica acum.`, 'influencer')
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ error: 'Eroare server' }, { status: 500 })

@@ -6,6 +6,7 @@ import { chargeCampaignFee } from '@/lib/campaign-fee'
 import { haversineDistance, normalizeCity, extractCityFromAddress } from '@/lib/geo-utils'
 import { cleanTiers, cleanNiches } from '@/lib/eligibility'
 import { limitAction, LIMITS } from '@/lib/rate-limit'
+import { saveReviewRequired } from '@/lib/review-required'
 
 export interface CreateBarterCampaignInput {
   offer_type: 'product' | 'service'
@@ -26,6 +27,8 @@ export interface CreateBarterCampaignInput {
   story_include_product: boolean
   story_instructions?: string
   auto_accept_influencers: boolean
+  // verificarea materialului înainte de postare (SQL 73)
+  review_required?: boolean
   // Tasks Instagram
   tasks_stories_count: number
   tasks_include_post: boolean
@@ -222,6 +225,7 @@ export async function createBarterCampaign(data: CreateBarterCampaignInput) {
     }).select().single()
 
     if (error) throw new Error(`Eroare la salvare: ${error.message}`)
+    await saveReviewRequired(supabase, campaign.id, data.review_required)
 
     // ── Taxa per influencer (nr. influenceri × preț) → trimite spre aprobare ──
     // Dacă soldul nu ajunge, campania rămâne salvată ca draft.
@@ -362,6 +366,7 @@ export async function saveDraftBarterCampaign(data: Partial<CreateBarterCampaign
       if (error) throw new Error(`Eroare la creare draft: ${error.message}`)
       campaignId = inserted.id
     }
+    await saveReviewRequired(supabase, campaignId, data.review_required)
 
     revalidatePath('/brand/campaigns')
     return { success: true, campaignId }
@@ -516,6 +521,7 @@ export async function duplicateBarterCampaign(campaignId: string) {
     }).select('id').single()
 
     if (error) throw new Error(`Eroare la duplicare: ${error.message}`)
+    await saveReviewRequired(supabase, newCamp.id, (src as any).review_required ?? null)
 
     revalidatePath('/brand/campaigns')
     return { success: true, campaignId: newCamp.id }

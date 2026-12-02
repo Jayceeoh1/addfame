@@ -5,9 +5,9 @@ import DraftReview from '@/components/shared/DraftReview'
 export const DRAFT_MSG = /^::draft:(uploaded|changes|approved)::\n?([\s\S]*)$/
 
 const META = {
-  uploaded: { title: 'Draft nou trimis', bg: '#efeaff', fg: '#4423c4' },
+  uploaded: { title: 'Material nou pentru verificare', bg: '#efeaff', fg: '#4423c4' },
   changes: { title: 'Modificări cerute', bg: '#fff1e6', fg: '#9a4206' },
-  approved: { title: 'Draft aprobat', bg: '#dcf5ec', fg: '#14532d' },
+  approved: { title: 'Material aprobat', bg: '#dcf5ec', fg: '#14532d' },
 } as const
 
 export default function DraftMessage({ content, collabId, role }: { content: string; collabId: string; role: 'brand' | 'influencer' }) {
@@ -21,7 +21,7 @@ export default function DraftMessage({ content, collabId, role }: { content: str
       <div style={{ fontSize: 14, lineHeight: 1.45, color: '#14123a', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{m[2]}</div>
       {actionable && (
         <div style={{ fontSize: 12, fontWeight: 700, color: meta.fg }}>
-          {role === 'influencer' ? 'Deschide draftul, vezi comentariile și încarcă versiunea nouă.' : 'Deschide draftul ca să-l aprobi sau să ceri modificări.'}
+          {role === 'influencer' ? 'Deschide materialul, vezi comentariile și încarcă varianta nouă.' : 'Deschide materialul ca să-l aprobi sau să ceri modificări.'}
         </div>
       )}
       <DraftReview collabId={collabId} role={role} canUpload={role === 'influencer'} />

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 
 import { createManagedCampaign } from '@/app/actions/managed-campaigns'
+import { REVIEW_OPTIONS } from '@/lib/review-required'
 import { publishCampaignWithFee, getCampaignFeeInfo } from '@/app/actions/campaigns'
 import { FeeSummary, FeeNotice } from '@/components/brand/FeeSummary'
 import { InfluencerSlotsSelector } from '@/components/brand/InfluencerSlotsSelector'
@@ -62,6 +63,7 @@ interface FormData {
   key_messages: string
   content_instructions: string
   forbidden_content: string
+  review_required: boolean
 }
 
 const INITIAL: FormData = {
@@ -80,6 +82,7 @@ const INITIAL: FormData = {
   key_messages: '',
   content_instructions: '',
   forbidden_content: '',
+  review_required: true,
 }
 
 const STEPS = [
@@ -155,6 +158,7 @@ export default function NewManagedCampaign() {
         key_messages: form.key_messages,
         content_instructions: form.content_instructions,
         forbidden_content: form.forbidden_content,
+        review_required: form.review_required,
       })
       if (!result.success) {
         if ((result as any).savedAsDraft && (result as any).campaignId) setSavedDraftId((result as any).campaignId)
@@ -561,6 +565,23 @@ export default function NewManagedCampaign() {
                     value={form.forbidden_content}
                     onChange={e => set({ forbidden_content: e.target.value })}
                   />
+                </div>
+
+                <div>
+                  <label className="mg-fl">Vrei să vezi materialul înainte să fie postat?</label>
+                  <div className="mg-tiles">
+                    {REVIEW_OPTIONS.map(o => (
+                      <button key={String(o.v)} type="button" onClick={() => set({ review_required: o.v })}
+                        className={`mg-tile ${form.review_required === o.v ? 'on' : ''}`}>
+                        <span className="em">{o.icon}</span>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="tt">{o.title}</div>
+                          <div className="ds">{o.desc}</div>
+                        </div>
+                        {form.review_required === o.v && <span className="mg-tick"><Check className="w-3 h-3" /></span>}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Check, Rocket, Eye, EyeOff, Target, ImagePlus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { publishCampaignWithFee, getCampaignFeeInfo } from '@/app/actions/campaigns'
+import { REVIEW_OPTIONS, reviewLabel, saveReviewRequired } from '@/lib/review-required'
 import { FeeSummary, FeeNotice } from '@/components/brand/FeeSummary'
 import { recommendSlots } from '@/lib/offer'
 import { InfluencerSlotsSelector, type FeeInfo } from '@/components/brand/InfluencerSlotsSelector'
@@ -296,6 +297,8 @@ export default function WizardPage() {
     needs_delivery: false,
     // Cum intră influencerii: false = brandul aprobă fiecare aplicare, true = acceptați direct
     auto_accept: false,
+    // Verificarea materialului înainte de postare (true = brandul aprobă videoclipul înainte)
+    review_required: true,
   })
 
   const set = (key: string, val: any) => setData(d => ({ ...d, [key]: val }))
@@ -349,6 +352,7 @@ export default function WizardPage() {
         offer_images: Array.isArray(c.offer_images) ? c.offer_images : [],
         needs_delivery: c.delivery_method === 'delivery',
         auto_accept: !!c.auto_accept_influencers,
+        review_required: c.review_required === false ? false : true,
       }
       setData(d => ({ ...d, ...next }))
       setEditingId(c.id)
@@ -409,9 +413,11 @@ export default function WizardPage() {
         const { status: _s, ...fields } = payload as any
         const { error } = await sb.from('campaigns').update(fields).eq('id', id).in('status', ['DRAFT', 'REJECTED'])
         if (error) { alert(error.message); return }
+        await saveReviewRequired(sb, id, data.review_required)
       } else {
         const { data: camp, error } = await sb.from('campaigns').insert(payload).select('id').single()
         if (error) { alert(error.message); return }
+        await saveReviewRequired(sb, camp.id, data.review_required)
         setEditingId(camp.id)
         try { window.history.replaceState(null, '', `${window.location.pathname}?draftId=${camp.id}`) } catch { /* fără URL */ }
       }
@@ -443,6 +449,7 @@ export default function WizardPage() {
         const { error: upErr } = await sb.from('campaigns').update(draftFields)
           .eq('id', existingId).in('status', ['DRAFT', 'REJECTED'])
         if (upErr) { alert(upErr.message); return }
+        await saveReviewRequired(sb, existingId, data.review_required)
         const retry = await publishCampaignWithFee(existingId, numInfluencers) as any
         if (!retry?.success) {
           setDraftNotice({ message: retry?.error || draftNotice?.message || 'Campania a rămas salvată ca ciornă.', campaignId: existingId })
@@ -455,6 +462,7 @@ export default function WizardPage() {
 
       const { data: camp, error } = await sb.from('campaigns').insert(payload).select().single()
       if (error) { alert(error.message); return }
+      await saveReviewRequired(sb, camp.id, data.review_required)
 
       // Plata taxei (nr. influenceri × preț) și trimitere la aprobare
       const res = await publishCampaignWithFee(camp.id, numInfluencers) as any
@@ -688,6 +696,21 @@ export default function WizardPage() {
             <div className="nw-f"><label>Link de promovat</label><input value={data.promotion_link} onChange={e => set('promotion_link', e.target.value)} placeholder="https://brand.ro/produs" className="nw-in" /></div>
           </div>
         </div>
+        <div className="bu-card nw-card">
+          <div className="nw-f">
+            <span className="nw-lab">Vrei să vezi materialul înainte să fie postat?</span>
+            <div className="nw-tiles">
+              {REVIEW_OPTIONS.map(opt => (
+                <button key={String(opt.v)} type="button" onClick={() => set('review_required', opt.v)}
+                  className={`nw-tile ${data.review_required === opt.v ? 'on' : ''}`} style={{ minHeight: 76 }}>
+                  <span className="ic">{opt.icon}</span>
+                  <span className="t"><b>{opt.title}</b><span>{opt.desc}</span></span>
+                  <span className="ck">{data.review_required === opt.v && <Check size={13} strokeWidth={3} />}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </>
     )
 
@@ -758,6 +781,7 @@ export default function WizardPage() {
               { label: 'Instrucțiuni', value: data.story_instructions ? data.story_instructions.substring(0, 50) + '...' : null, ok: !!data.story_instructions, optional: true },
               { label: 'Influenceri', value: `${data.max_influencers} persoane`, ok: true },
               { label: 'Livrare produs', value: data.needs_delivery ? 'Da: influencerii completează adresa' : 'Nu: fără colet', ok: true },
+              { label: 'Verificare material', value: reviewLabel(data.review_required), ok: true },
               { label: 'Aprobare', value: (data.campaign_type === 'PAID' && data.payment_mode === 'OFFER') || !data.auto_accept ? 'Aprobi tu fiecare influencer' : 'Acceptați direct, fără aprobare', ok: true },
               { label: 'Taxă management', value: feeInfo ? `${(slots * feeInfo.price).toLocaleString('ro-RO')} RON (${slots} × ${feeInfo.price.toLocaleString('ro-RO')} RON)` : null, ok: feeEnough, optional: true },
               { label: 'Deadline', value: data.deadline ? new Date(data.deadline).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : 'Automat 30 zile', ok: true },

@@ -568,3 +568,31 @@ export async function deleteCampaign(campaignId: string) {
     return { success: true }
   } catch (e: any) { return { error: e.message } }
 }
+
+// ─── Verificarea materialului înainte de postare (setare pe campanie, SQL 73) ───
+/** Brandul (sau adminul) schimbă dacă vrea să vadă materialul înainte să fie postat. */
+export async function setCampaignReviewRequired(campaignId: string, value: boolean) {
+  try {
+    if (typeof value !== 'boolean' || !campaignId) return { error: 'Date invalide.' }
+    const sb = await createClient()
+    const { data: { user } } = await sb.auth.getUser()
+    if (!user) return { error: 'Sesiune expirată.' }
+    const admin = createAdminClient()
+    const { data: camp } = await admin.from('campaigns').select('id, brand_id').eq('id', campaignId).maybeSingle()
+    if (!camp) return { error: 'Campania nu există.' }
+    const { data: brand } = await admin.from('brands').select('id').eq('user_id', user.id).maybeSingle()
+    let allowed = !!brand && brand.id === camp.brand_id
+    if (!allowed) {
+      const { requireAdmin } = await import('@/lib/supabase/verify-admin')
+      const auth = await requireAdmin()
+      allowed = !('error' in auth)
+    }
+    if (!allowed) return { error: 'Nu ai acces la această campanie.' }
+    const { error } = await admin.from('campaigns').update({ review_required: value }).eq('id', campaignId)
+    if (error) return { error: /review_required/.test(error.message) ? 'Rulează întâi SQL 73 în Supabase.' : error.message }
+    revalidatePath(`/brand/campaigns/${campaignId}`)
+    return { success: true as const, value }
+  } catch (e: any) {
+    return { error: e?.message || 'Eroare.' }
+  }
+}

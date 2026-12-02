@@ -210,7 +210,8 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
     { title: 'Aplică la campanie', sub: needsAddress ? 'Completează adresa de livrare' : 'Trimite aplicația ta' },
     barter && delivery && { title: 'Primești produsul acasă', sub: 'Bifează în AddFame că l-ai primit' },
     barter && !delivery && { title: 'Ridică de la locație', sub: c.pickup_location_name ? `Locație: ${c.pickup_location_name}` : 'Conform detaliilor brandului' },
-    { title: `Postează în ${c.post_deadline_days || '3–5'} zile${barter ? ' de la primire' : ''}`, sub: 'Respectă instrucțiunile și hashtag-urile' },
+    c.review_required === true && { title: 'Încarcă materialul pentru verificare', sub: 'Brandul vede videoclipul înainte să-l postezi' },
+    { title: `Postează în ${c.post_deadline_days || '3–5'} zile${barter ? ' de la primire' : ''}`, sub: c.review_required === true ? 'După ce brandul aprobă materialul' : 'Respectă instrucțiunile și hashtag-urile' },
     { title: 'Trimite dovada în AddFame', sub: 'Link postare + screenshot obligatoriu' },
   ].filter(Boolean) as any[]
 

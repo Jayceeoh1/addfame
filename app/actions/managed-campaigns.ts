@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/supabase/verify-admin'
 import { chargeCampaignFee } from '@/lib/campaign-fee'
+import { saveReviewRequired } from '@/lib/review-required'
 
 export interface CreateManagedCampaignInput {
   objective: string
@@ -21,6 +22,8 @@ export interface CreateManagedCampaignInput {
   key_messages?: string
   content_instructions?: string
   forbidden_content?: string
+  // verificarea materialului înainte de postare (SQL 73)
+  review_required?: boolean
 }
 
 export async function createManagedCampaign(data: CreateManagedCampaignInput) {
@@ -80,6 +83,7 @@ export async function createManagedCampaign(data: CreateManagedCampaignInput) {
     }).select().single()
 
     if (error) throw new Error(`Eroare la salvare: ${error.message}`)
+    await saveReviewRequired(supabase, campaign.id, data.review_required)
 
     // ── Taxa per influencer (nr. influenceri × preț) ─────────────────────────
     // Fără sold suficient, campania rămâne salvată ca draft.

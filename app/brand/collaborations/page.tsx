@@ -346,8 +346,8 @@ function collabStatus(c: any): Pastel {
   if (c.status === 'CANCELLED') return { label: 'Anulat', ...GRY }
   if (c.status === 'ACTIVE') {
     if (isPendingReview(c)) return { label: 'Postare de aprobat', ...AMB }
-    if (draftToReview(c)) return { label: '🎬 Draft de revizuit', ...AMB, draft: true } as Pastel
-    if (c.draft_status === 'changes_requested' && !c.deliverable_submitted_at) return { label: 'Draft: modificări cerute', ...ORG }
+    if (draftToReview(c)) return { label: '🎬 Material de verificat', ...AMB, draft: true } as Pastel
+    if (c.draft_status === 'changes_requested' && !c.deliverable_submitted_at) return { label: 'Material: modificări cerute', ...ORG }
     const sub = getSubStatus(c)
     if (sub && sub.label.includes('Întârziat')) return { label: 'Întârziat', ...ORG }
     if (needsAwb(c)) return { label: 'Pachet de trimis', ...BLU }
@@ -987,7 +987,7 @@ export default function BrandCollaborations() {
               </>
             )}
             {c.status === 'ACTIVE' && pend && <button className="bu-btn p" onClick={() => openReview(c)}>Revizuiește</button>}
-            {dpend && <button className="bu-btn p" onClick={() => setExpandedId(isExp ? null : c.id)}>Vezi draftul</button>}
+            {dpend && <button className="bu-btn p" onClick={() => setExpandedId(isExp ? null : c.id)}>Vezi materialul</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && needsAwb(c) && <button className="bu-btn p" onClick={() => openAwb(c.id)}>Marchează ca trimis</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && !needsAwb(c) && <Link href={`/brand/inbox?collab=${c.id}`} className="bu-btn">Deschide chat</Link>}
             {c.status === 'INVITED' && <Link href={`/brand/inbox?collab=${c.id}`} className="bu-btn">Deschide chat</Link>}
@@ -1248,11 +1248,11 @@ export default function BrandCollaborations() {
           <span className="bu-ico" style={{ background: '#fff1c2', color: '#854d0e', fontSize: 18 }}>🎬</span>
           <div className="cl-col" style={{ flex: 1, minWidth: 200 }}>
             <b className="bu-sm" style={{ color: '#854d0e' }}>
-              {draftsToReview === 1 ? '1 draft video așteaptă aprobarea ta' : `${draftsToReview} drafturi video așteaptă aprobarea ta`}
+              {draftsToReview === 1 ? '1 material așteaptă verificarea ta' : `${draftsToReview} materiale așteaptă verificarea ta`}
             </b>
             <span className="bu-xs" style={{ color: '#854d0e' }}>Creatorii nu postează până nu aprobi sau ceri modificări. Răspunde de preferat în 48 de ore.</span>
           </div>
-          <button className="bu-btn p" onClick={() => setTab('Pending Review')}>Vezi drafturile</button>
+          <button className="bu-btn p" onClick={() => setTab('Pending Review')}>Vezi materialele</button>
         </div>
       )}
 

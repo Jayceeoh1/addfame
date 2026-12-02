@@ -24,8 +24,11 @@ const STATUS: Record<Draft['status'], { t: string; bg: string; fg: string }> = {
   changes_requested: { t: 'Modificări cerute', bg: '#fff1e6', fg: '#9a4206' },
 }
 
-export default function DraftReview({ collabId, role, canUpload = true, onChanged }: {
-  collabId: string; role: Role; canUpload?: boolean; onChanged?: () => void
+export default function DraftReview({ collabId, role, canUpload = true, required = null, onChanged }: {
+  collabId: string; role: Role; canUpload?: boolean
+  /** true = brandul a cerut verificarea materialului înainte de postare; null = opțional (campanii vechi) */
+  required?: boolean | null
+  onChanged?: () => void
 }) {
   const accent = role === 'brand' ? '#5a35e6' : '#7040f0'
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -129,7 +132,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
         body: JSON.stringify({ draftId: j.draftId, durationSec: seconds && isFinite(seconds) ? seconds : null }),
       })
       const cj = await c.json()
-      if (!c.ok) throw new Error(cj.error || 'Nu am putut trimite draftul.')
+      if (!c.ok) throw new Error(cj.error || 'Nu am putut trimite materialul.')
       setFile(null); setCaption(''); setNote('')
       await load(); onChanged?.()
     } catch (e: any) { setErr(e.message || 'Eroare la încărcare.') }
@@ -186,7 +189,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
   // colaborare finalizată / inactivă, fără niciun draft: nu există nimic de încărcat sau de văzut
   if (role === 'influencer' && !draft && !canSendNew) return null
 
-  const summary = draft ? `Draft video v${draft.version}` : 'Draft video'
+  const summary = draft ? `Materialul pentru verificare · v${draft.version}` : 'Materialul pentru verificare'
 
   // ── Panou vizibil pe card (stare + ce trebuie făcut) ──
   type Tone = { bg: string; border: string; fg: string }
@@ -201,14 +204,20 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
   let title = '', body = '', cta = '', primary = true
   if (role === 'influencer') {
     if (offerExtra) { title = 'Clip suplimentar (opțional)'; body = `Colaborarea e finalizată. Dacă brandul ți-a cerut încă un clip, îl poți trimite aici la aprobare${extraUntil ? ` până pe ${extraUntil}` : ''}. Nu schimbă plata sau statusul colaborării.`; cta = 'Trimite un clip suplimentar' }
-    else if (st === 'none') { title = 'Trimite draftul video'; body = 'Încarcă videoclipul pentru aprobarea brandului, înainte să postezi.'; cta = 'Încarcă draftul' }
-    else if (st === 'pending') { title = 'Draft trimis, așteaptă brandul'; body = 'Brandul răspunde de obicei în 48 de ore. Nu posta înainte de aprobare.'; cta = 'Vezi draftul'; primary = false }
-    else if (st === 'changes') { title = 'Brandul cere modificări'; body = nComments ? `${nComments} ${nComments === 1 ? 'comentariu' : 'comentarii'} pe video. Refă clipul și trimite o versiune nouă.` : 'Refă clipul și trimite o versiune nouă.'; cta = 'Vezi modificările și trimite versiunea nouă' }
-    else { title = 'Draft aprobat'; body = 'Poți posta exact varianta aprobată.'; cta = 'Vezi draftul'; primary = false }
+    else if (st === 'none') {
+      title = 'Încarcă materialul pentru verificare'
+      body = required === true
+        ? 'Brandul vrea să vadă videoclipul înainte să-l postezi. Încarcă-l aici; după ce brandul îl aprobă, îl postezi și trimiți linkul postării.'
+        : 'Opțional: dacă vrei părerea brandului înainte să postezi, încarcă videoclipul aici.'
+      cta = 'Încarcă materialul'; primary = required === true
+    }
+    else if (st === 'pending') { title = 'Material trimis, așteaptă verificarea'; body = 'Brandul răspunde de obicei în 48 de ore. Nu posta înainte de aprobare.'; cta = 'Vezi materialul'; primary = false }
+    else if (st === 'changes') { title = 'Brandul cere modificări'; body = nComments ? `${nComments} ${nComments === 1 ? 'comentariu' : 'comentarii'} pe video. Refă clipul și încarcă varianta nouă.` : 'Refă clipul și încarcă varianta nouă.'; cta = 'Vezi modificările și încarcă varianta nouă' }
+    else { title = 'Material aprobat'; body = 'Poți posta exact varianta aprobată.'; cta = 'Vezi materialul'; primary = false }
   } else {
-    if (st === 'pending') { title = 'Draft de revizuit'; body = `Creatorul a trimis versiunea ${draft!.version}. Aprobă-o sau cere modificări.`; cta = 'Revizuiește draftul' }
-    else if (st === 'changes') { title = 'Ai cerut modificări'; body = 'Aștepți versiunea nouă de la creator.'; cta = 'Vezi draftul'; primary = false }
-    else { title = 'Draft aprobat'; body = 'Poți descărca materialul oricând în următoarele zile.'; cta = 'Vezi draftul'; primary = false }
+    if (st === 'pending') { title = 'Material de verificat'; body = `Creatorul a trimis versiunea ${draft!.version}. Aprob-o sau cere modificări.`; cta = 'Verifică materialul' }
+    else if (st === 'changes') { title = 'Ai cerut modificări'; body = 'Aștepți varianta nouă de la creator.'; cta = 'Vezi materialul'; primary = false }
+    else { title = 'Material aprobat'; body = 'Poți descărca materialul oricând în următoarele zile.'; cta = 'Vezi materialul'; primary = false }
   }
   const tone = offerExtra ? T.none : T[st]
 
@@ -245,7 +254,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
       </div>
 
       {open && (
-        <div onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Draft video"
+        <div onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label="Materialul pentru verificare"
           style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(20,18,58,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
         <div onClick={e => e.stopPropagation()}
           style={{ background: '#f6f6fc', borderRadius: 20, width: '100%', maxWidth: 560, maxHeight: '92vh', overflowY: 'auto', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 30px 80px -20px rgba(20,18,58,.5)' }}>
@@ -337,10 +346,10 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
                   ) : (
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       <button type="button" style={{ ...btn(false), flex: 1, minWidth: 140 }} onClick={() => setAskChanges(true)}>Cere modificări</button>
-                      <button type="button" style={{ ...btn(true), flex: 1.4, minWidth: 160 }} disabled={busy} onClick={() => review('approve')}>Aprobă draftul</button>
+                      <button type="button" style={{ ...btn(true), flex: 1.4, minWidth: 160 }} disabled={busy} onClick={() => review('approve')}>Aprobă materialul</button>
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: '#6a6690', textAlign: 'center' }}>Aprobarea draftului nu eliberează plata.</div>
+                  <div style={{ fontSize: 12, color: '#6a6690', textAlign: 'center' }}>Aprobarea materialului nu eliberează plata.</div>
                 </>
               )}
 
@@ -348,7 +357,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
                 <button type="button" onClick={download} style={{ ...btn(false), alignSelf: 'flex-start' }}>Descarcă materialul</button>
               )}
               {role === 'influencer' && draft.status === 'approved' && !offerExtra && (
-                <div style={{ background: '#dcf5ec', color: '#14532d', borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 700 }}>Draft aprobat de brand. Postează exact varianta aprobată.</div>
+                <div style={{ background: '#dcf5ec', color: '#14532d', borderRadius: 12, padding: '10px 12px', fontSize: 13, fontWeight: 700 }}>Material aprobat de brand. Postează exact varianta aprobată.</div>
               )}
               {role === 'influencer' && draft.status === 'pending' && (
                 <div style={{ fontSize: 12, color: '#6a6690' }}>Brandul răspunde de obicei în 48 de ore. Nu posta înainte de aprobare.</div>
@@ -358,7 +367,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
 
           {canSendNew && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: draft ? '1px solid #e5e3f3' : 0, paddingTop: draft ? 12 : 0 }}>
-              <div style={label}>{offerExtra ? 'Trimite un clip suplimentar' : draft ? 'Trimite o versiune nouă' : 'Trimite draftul video'}</div>
+              <div style={label}>{offerExtra ? 'Trimite un clip suplimentar' : draft ? 'Încarcă varianta nouă' : 'Încarcă materialul pentru verificare'}</div>
               {offerExtra && <div style={{ fontSize: 12, color: '#6a6690', lineHeight: 1.45 }}>Brandul îl vede, îl poate comenta și aproba. Postezi abia după aprobare.</div>}
               {/* Butonul nativ „Alegeți fișierul” e aproape invizibil pe iPhone → un buton mare, clar */}
               <label style={{
@@ -390,7 +399,7 @@ export default function DraftReview({ collabId, role, canUpload = true, onChange
                 </div>
               )}
               <button type="button" onClick={upload} disabled={!file || busy} style={{ ...btn(true), background: 'linear-gradient(135deg,#7040f0,#9030f0)', opacity: !file || busy ? 0.5 : 1 }}>
-                Trimite la aprobare
+                Trimite la verificare
               </button>
               <div style={{ fontSize: 12, color: '#6a6690' }}>MP4, MOV sau WebM, maximum 200 MB. Materialul se șterge automat la 10 zile după finalizarea colaborării.</div>
             </div>
