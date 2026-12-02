@@ -3,6 +3,7 @@ import { campaignName } from '@/lib/campaign-name'
 import PartnersShowcase from '@/components/brand/PartnersShowcase'
 import RecentClips from '@/components/brand/RecentClips'
 import BrandReviewCard from '@/components/brand/BrandReviewCard'
+import CampaignProcess from '@/components/brand/CampaignProcess'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -573,6 +574,9 @@ export default function BrandDashboard() {
         </div>
       </section>
 
+      {/* CUM SE DESFĂȘOARĂ O CAMPANIE (se deschide singur la prima intrare; sus pentru brandurile fără campanii) */}
+      {campaigns.length === 0 && <CampaignProcess accountId={profile?.id} />}
+
       {/* BRANDURI PARTENERE */}
       <PartnersShowcase />
 
@@ -691,6 +695,8 @@ export default function BrandDashboard() {
 
       {/* POSTĂRI RECENTE (ca în dashboardul influencerilor) */}
       <RecentClips />
+
+      {campaigns.length > 0 && <CampaignProcess accountId={profile?.id} />}
 
       {/* RECENZIE DESPRE ADDFAME (doar pentru brandurile care au lucrat deja cu creatori) */}
       {collabs.some((c: any) => c.status === 'COMPLETED') && <BrandReviewCard />}
