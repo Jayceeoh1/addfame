@@ -33,6 +33,10 @@ function BrandLogo({ name, logo }: { name: string; logo: string | null }) {
 
 const PLAT: Record<PortfolioPost['platform'], string> = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', other: 'Postare' }
 
+// Postările (thumbnail-uri + vizualizări/aprecieri) sunt ascunse temporar: fără API-ul Instagram,
+// cifrele și pozele nu sunt reale și derutează brandurile. Pune true ca să apară la loc.
+const SHOW_POSTS = false
+
 function PostTile({ p, locked }: { p: PortfolioPost; locked: boolean }) {
   const [bad, setBad] = useState(false)
   const has = (v: number | null) => typeof v === 'number'
@@ -82,7 +86,7 @@ function CollabBlock({ c, locked }: { c: PortfolioCollab; locked: boolean }) {
           {c.comment && <p>„{c.comment}”</p>}
         </div>
       ) : null}
-      {c.posts.length > 0 && (
+      {SHOW_POSTS && c.posts.length > 0 && (
         <div className="cp-posts">{c.posts.map((p, i) => <PostTile key={i} p={p} locked={locked} />)}</div>
       )}
     </div>
@@ -172,7 +176,7 @@ export default function CollabPortfolio({ influencerId, onLoaded }: { influencer
 
         <div className="cp-side">
           <div className="cp-tile cp-stat"><b>{s.brands}</b><span>{s.brands === 1 ? 'brand' : 'branduri'}</span></div>
-          {locked ? (
+          {!SHOW_POSTS ? null : locked ? (
             <Link href="/auth/register?type=brand" className="cp-tile cp-stat cp-lock">
               <Lock /><span>Vizualizările și aprecierile fiecărei postări sunt vizibile brandurilor. <u>Cont de brand</u></span>
             </Link>
@@ -225,6 +229,7 @@ const CSS = `
 .cp-stat b{font-size:22px;font-weight:900;color:var(--cp-ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .cp-stat span{font-size:11px;font-weight:700;color:var(--cp-mut)}
 .cp-side .cp-stat:first-child:nth-last-child(3){grid-column:span 2}
+.cp-side .cp-stat:only-child{grid-column:span 2}
 .cp-lock{background:linear-gradient(135deg,#f1ebff,#e7f6ff);text-decoration:none;gap:6px}
 .cp-lock svg{width:16px;height:16px;color:var(--cp-acc)}
 .cp-lock span{font-size:11.5px;line-height:1.35;color:var(--cp-ink)}
