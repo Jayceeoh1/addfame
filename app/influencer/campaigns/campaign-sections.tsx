@@ -157,7 +157,7 @@ export function CampaignStats({ c, collabAmount }: { c: any; collabAmount?: numb
       </div>
       <div className="cp-stat" style={{ gridColumn: '1 / -1', borderTop: '1px solid #eeecf7', paddingTop: 10, marginTop: 4 }}>
         <span className="iu-xs" style={{ color: '#5b2fd0', fontWeight: 700 }}>
-          Atenție: data de mai sus e doar pentru înscriere. Postezi în {c.post_deadline_days || '3–5'} zile {barter ? 'de la primirea produsului' : 'după ce ești acceptat'}, nu până la această dată.
+          Atenție: data de mai sus e doar pentru înscriere. {c.delivery_method === 'digital' ? 'Încarci materialul în 3 zile de la acceptare și postezi după ce îți comunică echipa AddFame.ro' : <>Postezi în {c.post_deadline_days || '3–5'} zile {barter ? 'de la primirea produsului' : 'după ce ești acceptat'}</>}, nu până la această dată.
         </span>
       </div>
     </div>
@@ -207,7 +207,16 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
   const niches: string[] = arr(c.niches)
   const countries: string[] = arr(c.countries)
   const minDays = c.min_days_online > 0 ? c.min_days_online : 0
-  const finishSteps = [
+  // Produs digital (voucher): fluxul stabilit de AddFame, voucherul vine la final.
+  const digitalSteps = [
+    { title: 'Aplici la campanie', sub: 'Trimite aplicația ta' },
+    c.ads_contract !== false && { title: 'Semnezi contractul de cesiune', sub: 'Dacă ești acceptat în campanie' },
+    c.review_required !== false && { title: 'Încarci materialul pentru verificare', sub: 'În următoarele 3 zile' },
+    { title: 'Postezi materialul', sub: 'După ce îți comunică echipa AddFame.ro' },
+    { title: 'Finalizezi campania în aplicație', sub: 'Trimiți dovada: link postare + screenshot' },
+    { title: 'Primești voucherul', sub: 'Îl găsești în platformă, la colaborarea ta' },
+  ].filter(Boolean) as any[]
+  const finishSteps = digital ? digitalSteps : [
     { title: 'Aplică la campanie', sub: needsAddress ? 'Completează adresa de livrare' : 'Trimite aplicația ta' },
     c.ads_contract === true && { title: 'Semnezi contractul de cesiune', sub: `După acceptare: materialul rulează ca reclamă în România, ${c.ads_months || 12} luni, și poate fi adaptat` },
     barter && delivery && { title: 'Primești produsul acasă', sub: 'Bifează în AddFame că l-ai primit' },
@@ -407,7 +416,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
             )}
           </div>
           {digital && (
-            <span className="iu-xs iu-muted">Nu primești colet și nu mergi la o locație: voucherul sau codul îl găsești în platformă, la colaborarea ta, după ce ești acceptat.</span>
+            <span className="iu-xs iu-muted">Nu primești colet și nu mergi la o locație: voucherul sau codul îl primești în platformă, la colaborarea ta, după ce finalizezi campania.</span>
           )}
           {!delivery && !digital && (c.pickup_location_name || c.pickup_location_address) && (
             <div className="iu-col" style={{ gap: 2 }}>
@@ -441,6 +450,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
               </div>
             </div>
           ))}
+{!digital && (
           <div className="cp-step" style={{ paddingTop: 16, borderTop: '1px dashed #e5e3f3', marginTop: 16 }}>
             <div className="cp-step-n" style={{ background: '#dcf5ec', color: '#14532d' }}><Check size={13} strokeWidth={3} /></div>
             <div style={{ paddingTop: 3 }}>
@@ -448,6 +458,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
               <span className="iu-xs iu-muted">Brandul aprobă → primești rating și recenzie</span>
             </div>
           </div>
+          )}
         </div>
       </div>
 
