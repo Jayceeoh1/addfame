@@ -8,9 +8,15 @@
 //   v5 — ca v4; la contractele generate automat la acceptarea în campanie (ads_months setat):
 //        reclame plătite pe durata campaniei (de ex. 12 luni), pe teritoriul României, și acord pentru modificarea
 //        Înregistrării sub orice formă, cu respectarea drepturilor morale. Remunerația poate fi și onorariul colaborării.
+//   v6 — modelul nou (lib/cesiune-v6.ts): Beneficiar este brandul, AddFame doar intermediar; utilizare organică și ads
+//        pe durata campaniei (de ex. 12 luni) de la prima publicare, pe teritoriul României; drept de modificare detaliat.
 
 /** Versiunea curentă a textului (cea arătată la semnare). */
-export const CESIUNE_CLAUSES_VERSION = 5
+export const CESIUNE_CLAUSES_VERSION = 6
+
+/** Versiunea arătată la semnare pentru un contract anume: v6 cere un brand (beneficiarul), altfel v5. */
+export const signingVersionFor = (c: { brand_name?: string | null }) =>
+  String(c.brand_name || '').trim() ? CESIUNE_CLAUSES_VERSION : 5
 
 /** Luni în care clipul poate rula ca reclamă plătită (v2). */
 export const ADS_MONTHS = 6
@@ -46,6 +52,7 @@ export function brandIdentity(c: CesiuneBrand): string {
 
 /** Eticheta scurtă a cesiunii, pentru liste (admin). */
 export const cesiuneLabel = (version?: number | null, adsMonths?: number | null) =>
+  (version ?? 1) >= 6 ? `Cesiune brand · organic + ads ${adsMonthsOf({ ads_months: adsMonths })} luni` :
   (version ?? 1) >= 2 ? `Cesiune definitivă · ads ${adsMonthsOf({ ads_months: adsMonths })} luni` : 'Cesiune 6 luni'
 
 /**

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { CheckCircle, PenLine, RotateCcw } from 'lucide-react'
-import { art7Clauses, CESIUNE_CLAUSES_VERSION, remunerationMode } from '@/lib/cesiune-clauses'
+import { art7Clauses, CESIUNE_CLAUSES_VERSION, remunerationMode, signingVersionFor } from '@/lib/cesiune-clauses'
+import { v6Articles, v6Title } from '@/lib/cesiune-v6'
 
 type Contract = {
   id: string
@@ -29,6 +30,10 @@ type Contract = {
   clauses_version?: number | null
   ads_months?: number | null
   ads_territory?: string | null
+  brand_representative?: string | null
+  platforms?: string | null
+  remuneration_text?: string | null
+  created_at?: string
 }
 
 export default function ContractCesiunePage() {
@@ -164,7 +169,7 @@ export default function ContractCesiunePage() {
           influencer_ci_serie: ciSerie,
           influencer_ci_numar: ciNumar,
           influencer_address: address,
-          clauses_version: CESIUNE_CLAUSES_VERSION,
+          clauses_version: contract ? signingVersionFor(contract) : CESIUNE_CLAUSES_VERSION,
         }),
       })
       const data = await res.json()
@@ -202,6 +207,11 @@ export default function ContractCesiunePage() {
 
   if (!contract) return null
 
+  // v6 (modelul nou, brandul e Beneficiar) pentru contractele nesemnate cu brand; cele semnate rămân pe versiunea lor
+  const version = contract.status === 'signed' ? (contract.clauses_version ?? 1) : signingVersionFor(contract)
+  const v6 = version >= 6
+  const v6Live = { ...contract, influencer_name: name, influencer_email: email, influencer_cnp: cnp, influencer_ci_serie: ciSerie, influencer_ci_numar: ciNumar, influencer_address: address }
+
   return (
     <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", background: '#f1f5f9', minHeight: '100vh' }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');`}</style>
@@ -214,7 +224,7 @@ export default function ContractCesiunePage() {
             </div>
             <span className="font-black text-xl">Add<span className="text-orange-500">Fame</span></span>
           </div>
-          <h1 className="text-2xl font-black text-gray-900">Contract de Cesiune a Drepturilor de Autor</h1>
+          <h1 className="text-2xl font-black text-gray-900">{v6 ? 'Contract de cesiune și utilizare publicitară' : 'Contract de Cesiune a Drepturilor de Autor'}</h1>
           <p className="text-sm text-gray-400 mt-1">Citește cu atenție înainte de a semna</p>
         </div>
 
@@ -225,6 +235,40 @@ export default function ContractCesiunePage() {
           </div>
 
           <div className="p-8">
+            {v6 ? (
+              <>
+                <div className="text-center mb-8 pb-6 border-b border-gray-100">
+                  <h2 className="text-lg font-black text-gray-900 mb-1">{v6Title()}</h2>
+                  <p className="text-sm text-gray-400">Nr. {contract.contract_number || '—'} / {today}</p>
+                </div>
+                <div className="space-y-5 text-sm text-gray-700 leading-relaxed">
+                  {v6Articles(v6Live).map(a => (
+                    <div key={a.title}>
+                      <h4 className="font-black text-gray-900 mb-2">{a.title}</h4>
+                      <div className="space-y-2">
+                        {a.body.map((b, i) => typeof b === 'string'
+                          ? <p key={i}>{b}</p>
+                          : <ul key={i} className="list-disc pl-5 space-y-1">{b.bullets.map(x => <li key={x}>{x}</li>)}</ul>)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid md:grid-cols-2 gap-6 mt-8 pt-6 border-t border-gray-100 text-sm">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-wider mb-2 text-gray-400">Beneficiar – Cesionar</p>
+                    <p className="font-black text-gray-900">{contract.brand_name}</p>
+                    <p className="text-gray-500">Reprezentant: {contract.brand_representative || 'reprezentantul legal'}</p>
+                    <p className="text-xs text-gray-400 mt-1">Acceptat electronic prin AddFame.ro, prin acceptarea creatorului în campanie.</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-wider mb-2 text-gray-400">Autor – Cedent</p>
+                    <p className="font-black text-gray-900">{name || '[numele tău]'}</p>
+                    <p className="text-xs text-gray-400 mt-1">Semnezi mai jos.</p>
+                  </div>
+                </div>
+                <p className="text-xs text-gray-400 mt-6">Document generat prin intermediul platformei AddFame.ro.</p>
+              </>
+            ) : (<>
             <div className="text-center mb-8 pb-6 border-b border-gray-100">
               <h2 className="text-xl font-black text-gray-900 mb-1">CONTRACT DE CESIUNE A DREPTURILOR DE AUTOR</h2>
               <p className="text-sm text-gray-400">Nr. {contract.contract_number || '—'} · Încheiat la data de: {today}</p>
@@ -279,7 +323,7 @@ export default function ContractCesiunePage() {
               <div><h4 className="font-black text-gray-900 mb-2">Art. 7 — Durata și întinderea cesiunii</h4>
                 {/* Un contract deja semnat pe v1 rămâne cu textul semnat atunci. */}
                 {(contract.status !== 'signed' || (contract.clauses_version ?? 1) >= 2)
-                  ? art7Clauses(contract, contract.status === 'signed' ? (contract.clauses_version ?? 2) : CESIUNE_CLAUSES_VERSION).map((t, i) => <p key={i} className={i ? 'mt-2' : ''}>({i + 1}) {t}</p>)
+                  ? art7Clauses(contract, contract.status === 'signed' ? (contract.clauses_version ?? 2) : version).map((t, i) => <p key={i} className={i ? 'mt-2' : ''}>({i + 1}) {t}</p>)
                   : <p>Autorul cedează drepturile pe o durată de <strong className="text-orange-600">6 luni</strong>, începând cu data semnării.</p>}
               </div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 8 — Modificarea contractului</h4><p>Contractul poate fi modificat cu acordul ambelor Părți, prin act adițional.</p></div>
@@ -287,6 +331,7 @@ export default function ContractCesiunePage() {
               <div><h4 className="font-black text-gray-900 mb-2">Art. 10 — Garanții și clauze finale</h4><p>Autorul garantează că Înregistrarea este o operă originală, că este unicul titular al drepturilor cedate și că acestea sunt libere de sarcini. Cesiunea acoperă toate modalitățile de exploatare prevăzute de Legea nr. 8/1996, inclusiv transformarea, adaptarea și crearea de opere derivate. Autorul nu va împiedica utilizarea Înregistrării și nu va solicita retragerea ei din circulație după publicare.</p></div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 11 — Notificări între părți</h4><p>Orice notificare este valabil îndeplinită dacă este transmisă la adresa/sediul din partea introductivă a contractului.</p></div>
             </div>
+            </>)}
           </div>
         </div>
 
@@ -358,7 +403,9 @@ export default function ContractCesiunePage() {
               <label className="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" required className="mt-0.5 w-4 h-4 rounded accent-orange-500" />
                 <span className="text-xs text-gray-500 leading-relaxed">
-                  Am citit și sunt de acord cu toate clauzele prezentului Contract de Cesiune a Drepturilor de Autor. Confirm primirea produsului cu titlu de remunerație în natură și înțeleg că semnătura electronică are valoare juridică conform legislației române.
+                  {v6
+                    ? 'Am citit, am înțeles și accept integral condițiile prezentului contract de cesiune și utilizare publicitară. Înțeleg că semnătura electronică are valoare juridică conform legislației române.'
+                    : 'Am citit și sunt de acord cu toate clauzele prezentului Contract de Cesiune a Drepturilor de Autor. Confirm primirea produsului cu titlu de remunerație în natură și înțeleg că semnătura electronică are valoare juridică conform legislației române.'}
                 </span>
               </label>
             </div>

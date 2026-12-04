@@ -28,7 +28,9 @@ export interface RightsInfo {
 }
 
 export function rightsFor(c: { signed_at: string; clauses_version?: number | null; ads_months?: number | null }, now = new Date()): RightsInfo {
-  const version = (c.clauses_version ?? 1) >= 2 ? 2 : 1
+  // v1 și v6: toate drepturile expiră odată cu perioada de ads; v2–v5: organic fără limită
+  const raw = c.clauses_version ?? 1
+  const version = raw >= 6 ? 6 : raw >= 2 ? 2 : 1
   const signed = new Date(c.signed_at)
   const adsUntil = addMonths(signed, Number(c.ads_months) > 0 ? Number(c.ads_months) : ADS_MONTHS)
   const organicUntil = version === 2 ? null : adsUntil

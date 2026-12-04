@@ -15,14 +15,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   try {
     const { token } = await params
     const COLS = 'id, token, contract_number, influencer_name, influencer_email, influencer_phone, influencer_cnp, influencer_ci_serie, influencer_ci_numar, influencer_address, campaign_title, product_name, product_value_lei, brand_name, brand_cui, brand_reg_com, brand_address, brand_website, status, signed_at, created_at'
-    let { data, error } = await admin().from('cesiune_contracts').select(`${COLS}, clauses_version, ads_months, ads_territory`).eq('token', token).single()
-    if (error && /ads_months|ads_territory/.test(error.message || '')) {
-      // SQL 75 încă nerulat
-      ;({ data, error } = await admin().from('cesiune_contracts').select(`${COLS}, clauses_version`).eq('token', token).single() as any)
-    }
-    if (error && /clauses_version/.test(error.message || '')) {
-      // SQL 37 încă nerulat
-      ;({ data, error } = await admin().from('cesiune_contracts').select(COLS).eq('token', token).single() as any)
+    // Coloanele noi apar pe rând (SQL 37, 75, 76); dacă una lipsește, încercăm selecția anterioară.
+    const tries = [
+      `${COLS}, clauses_version, ads_months, ads_territory, brand_representative, platforms, remuneration_text`,
+      `${COLS}, clauses_version, ads_months, ads_territory`,
+      `${COLS}, clauses_version`,
+      COLS,
+    ]
+    let data: any = null, error: any = null
+    for (const cols of tries) {
+      ;({ data, error } = await admin().from('cesiune_contracts').select(cols).eq('token', token).single() as any)
+      if (!error || !/column|brand_representative|platforms|remuneration_text|ads_months|ads_territory|clauses_version/i.test(error.message || '')) break
     }
     if (error || !data) return NextResponse.json({ error: 'Contract negăsit' }, { status: 404 })
     return NextResponse.json({ contract: data })

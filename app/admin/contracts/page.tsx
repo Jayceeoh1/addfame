@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Plus, Copy, Check, ExternalLink, Trash2, FileText, Download, X, Send, ChevronDown, Instagram } from 'lucide-react'
-import { cesiuneLabel, CESIUNE_CLAUSES_VERSION } from '@/lib/cesiune-clauses'
+import { cesiuneLabel, signingVersionFor } from '@/lib/cesiune-clauses'
 import { campaignName } from '@/lib/campaign-name'
 
 type UGCContract = {
@@ -476,7 +476,7 @@ export default function ContractsPage() {
                                 <span className="block font-bold text-gray-700 truncate">
                                   {ces.product_name || ces.campaign?.offer_name || 'Barter (produs)'}{ces.product_value_lei ? ` · ${Number(ces.product_value_lei).toLocaleString('ro-RO')} RON` : ''}
                                 </span>
-                                <span className="block text-gray-400 truncate">{cesiuneLabel(ces.status === 'signed' ? ces.clauses_version : CESIUNE_CLAUSES_VERSION)}{ces.contract_number ? ` · Nr. ${ces.contract_number}` : ''}</span>
+                                <span className="block text-gray-400 truncate">{cesiuneLabel(ces.status === 'signed' ? ces.clauses_version : signingVersionFor(ces), (ces as any).ads_months)}{ces.contract_number ? ` · Nr. ${ces.contract_number}` : ''}</span>
                               </>
                             ) : (
                               <>

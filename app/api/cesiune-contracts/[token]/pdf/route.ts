@@ -1,5 +1,6 @@
 import { art7Clauses, remunerationMode } from '@/lib/cesiune-clauses'
 import { redactContract } from '@/lib/rights'
+import { v6Articles, v6Title } from '@/lib/cesiune-v6'
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
@@ -28,6 +29,18 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     const signedDate = new Date(c.signed_at).toLocaleDateString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     const createdDate = new Date(c.created_at).toLocaleDateString('ro-RO', { day: '2-digit', month: 'long', year: 'numeric' })
     const nr = c.contract_number ? c.contract_number : c.id.substring(0, 8).toUpperCase()
+
+    const safeName = String(c.influencer_name || 'creator')
+      .replace(/[ăâ]/g, 'a').replace(/[îi]/g, 'i')
+      .replace(/[șş]/g, 's').replace(/[țţ]/g, 't')
+      .replace(/[^a-zA-Z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
+
+    // v6: modelul nou (brandul e Beneficiar, AddFame intermediar)
+    if ((c.clauses_version ?? 1) >= 6) {
+      return new NextResponse(v6Html(c, { nr, createdDate, signedDate, redacted }), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': `inline; filename="Contract-Cesiune-${safeName}.html"` },
+      })
+    }
 
     // Bloc Autor
     const autorLine = [
@@ -238,11 +251,6 @@ ${campaignBlock}
 </body>
 </html>`
 
-    const safeName = c.influencer_name
-      .replace(/[ăâ]/g, 'a').replace(/[îi]/g, 'i')
-      .replace(/[șş]/g, 's').replace(/[țţ]/g, 't')
-      .replace(/[^a-zA-Z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
-
     return new NextResponse(html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -252,4 +260,83 @@ ${campaignBlock}
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
+}
+
+/** PDF-ul (HTML de printat) pentru contractele v6. */
+function v6Html(c: any, o: { nr: string; createdDate: string; signedDate: string; redacted: boolean }): string {
+  const arts = v6Articles(c, { redacted: o.redacted }).map(a => `
+<div class="article">
+  <h4>${esc(a.title)}</h4>
+  ${a.body.map(b => typeof b === 'string' ? `<p>${esc(b)}</p>` : `<ul>${b.bullets.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('\n  ')}
+</div>`).join('\n')
+  const method = c.signature_image ? 'semnătură olografă desenată pe ecran' : 'nume complet tastat'
+  const autorSig = c.signature_image
+    ? `<div class="sig-canvas"><img src="${c.signature_image}" alt="Semnatura" /></div>`
+    : `<div class="sig-typed">${esc(String(c.signature_name || c.influencer_name || ''))}</div>`
+  return `<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<title>Contract cesiune și utilizare publicitară - ${esc(String(c.influencer_name || ''))}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Georgia', serif; font-size: 11pt; color: #1a1a1a; background: #fff; padding: 40px; max-width: 820px; margin: 0 auto; }
+  h1 { font-family: Arial, sans-serif; font-size: 14pt; font-weight: 900; text-align: center; margin-bottom: 6px; line-height: 1.35; }
+  .nr { text-align: center; font-size: 10pt; color: #444; margin-bottom: 24px; }
+  .article { margin-bottom: 14px; }
+  .article h4 { font-family: Arial, sans-serif; font-size: 10.5pt; font-weight: 900; margin-bottom: 5px; }
+  .article p { font-size: 10pt; line-height: 1.6; color: #222; text-align: justify; margin-bottom: 5px; }
+  .article ul { margin: 2px 0 6px 22px; font-size: 10pt; line-height: 1.55; }
+  .signatures { margin-top: 28px; padding-top: 18px; border-top: 1px solid #d1d5db; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .sig-label { font-family: Arial, sans-serif; font-size: 8pt; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 6px; }
+  .sig-name { font-size: 11pt; font-weight: 700; margin-bottom: 4px; }
+  .sig-role { font-size: 9pt; color: #555; margin-bottom: 10px; }
+  .sig-canvas { border-bottom: 1.5px solid #374151; margin-bottom: 8px; min-height: 60px; display: flex; align-items: flex-end; }
+  .sig-canvas img { max-height: 70px; max-width: 100%; }
+  .sig-typed { font-family: 'Brush Script MT', cursive; font-size: 20pt; color: #1e293b; padding-bottom: 4px; border-bottom: 1.5px solid #374151; margin-bottom: 8px; }
+  .sig-accept { font-size: 9pt; color: #374151; border-bottom: 1.5px solid #374151; padding: 22px 0 6px; margin-bottom: 8px; }
+  .sig-date { font-size: 9pt; color: #6b7280; }
+  .gen { margin-top: 22px; font-size: 9pt; color: #374151; }
+  .signatures, .audit, .article { break-inside: avoid; }
+  .audit { background: #f8f9fb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 14px; margin-top: 10px; font-size: 8pt; color: #6b7280; line-height: 1.7; }
+  .audit strong { color: #374151; }
+  @media print { body { padding: 20px; } @page { margin: 1.4cm; } button { display: none !important; } }
+</style>
+</head>
+<body>
+<h1>${esc(v6Title())}</h1>
+<div class="nr">Nr. ${esc(o.nr)} / ${esc(o.createdDate)}</div>
+${arts}
+<div class="signatures">
+  <div>
+    <div class="sig-label">Beneficiar – Cesionar</div>
+    <div class="sig-name">${esc(String(c.brand_name || ''))}</div>
+    <div class="sig-role">Reprezentant: ${esc(String(c.brand_representative || 'reprezentantul legal'))}</div>
+    <div class="sig-accept">Acceptat electronic prin AddFame.ro</div>
+    <div class="sig-date">Data: ${esc(o.createdDate)}</div>
+  </div>
+  <div>
+    <div class="sig-label">Autor – Cedent</div>
+    <div class="sig-name">${esc(String(c.influencer_name || ''))}</div>
+    <div class="sig-role">&nbsp;</div>
+    ${autorSig}
+    <div class="sig-date">Semnat la: ${esc(o.signedDate)}</div>
+  </div>
+</div>
+<p class="gen">Document generat prin intermediul platformei AddFame.ro.</p>
+<div class="audit">
+  <strong>Audit electronic</strong><br/>
+  ID contract: ${esc(o.nr)} (${esc(String(c.id))})<br/>
+  Data și ora semnării: ${esc(o.signedDate)}<br/>
+  Semnatari: Autor – ${esc(String(c.influencer_name || ''))}; Beneficiar – ${esc(String(c.brand_name || ''))} (acceptare electronică în platformă)<br/>
+  Metoda de semnare: ${method}${o.redacted ? '' : `, IP ${esc(String(c.signer_ip || 'nedisponibil'))}`}<br/>
+  Versiunea documentului: v${c.clauses_version}
+</div>
+<div style="position:fixed;top:16px;right:16px;display:flex;gap:8px;z-index:999">
+  <button onclick="window.print()" style="background:#f97316;color:white;border:none;padding:10px 18px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer">🖨️ Salvează ca PDF</button>
+  <button onclick="window.close()" style="background:#f1f5f9;color:#374151;border:none;padding:10px 18px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer">✕ Închide</button>
+</div>
+<script>window.onload=function(){if(window.location.search.includes('print=1')){setTimeout(function(){window.print()},800)}}</script>
+</body>
+</html>`
 }
