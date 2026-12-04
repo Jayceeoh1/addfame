@@ -1129,7 +1129,7 @@ export default function CollaborationsPage() {
               {camp?.offer_description && <span className="iu-xs" style={{ color: '#4a4770', lineHeight: 1.55 }}>{camp.offer_description}</span>}
               {camp?.delivery_method && (
                 <span className="iu-xs" style={{ fontWeight: 700 }}>
-                  {camp.delivery_method === 'delivery' ? 'Livrare la domiciliu' : 'Ridicare personală'}
+                  {camp.delivery_method === 'delivery' ? 'Livrare la domiciliu' : camp.delivery_method === 'digital' ? 'Produs digital: voucher sau cod în platformă' : 'Ridicare personală'}
                 </span>
               )}
               {camp?.deliverables && <Note tone="grey" title="Ce trebuie să postezi"><b className="iu-sm">{camp.deliverables}</b></Note>}
@@ -1282,6 +1282,17 @@ export default function CollaborationsPage() {
         {(c.status === 'ACTIVE' || c.status === 'COMPLETED') && (
           <>
           <CollabBrief collabId={c.id} />
+          {c.campaigns?.delivery_method === 'digital' && (
+            (c as any).voucher_code ? (
+              <Note tone="green" title="🎟️ Voucherul tău" right={<CopyBtn text={(c as any).voucher_code} msg="Voucher copiat!" />}>
+                <b className="iu-sm" style={{ wordBreak: 'break-all' }}>{(c as any).voucher_code}</b>
+              </Note>
+            ) : c.status === 'ACTIVE' ? (
+              <Note tone="grey" title="🎟️ Voucherul vine în curând">
+                <span className="iu-xs">Campania e cu produs digital: nu primești colet și nu mergi la o locație. Brandul îți trimite voucherul sau codul aici și primești o notificare.</span>
+              </Note>
+            ) : null
+          )}
           {c.status === 'ACTIVE' && !c.deliverable_submitted_at && reviewInfluencerNote(c.review_required ?? null) && !c.draft_status && (
             <div className="iu-xs" style={{ fontWeight: 700, color: '#4a4770' }}>{reviewInfluencerNote(c.review_required ?? null)}</div>
           )}

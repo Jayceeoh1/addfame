@@ -295,6 +295,8 @@ export default function WizardPage() {
     offer_images: [] as string[],
     // Trimite brandul un produs? (da = influencerul își completează adresa când aplică)
     needs_delivery: false,
+    // produs digital (voucher sau cod): fără colet și fără deplasare
+    digital_product: false,
     // Cum intră influencerii: false = brandul aprobă fiecare aplicare, true = acceptați direct
     auto_accept: false,
     // Verificarea materialului înainte de postare (true = brandul aprobă videoclipul înainte)
@@ -351,6 +353,7 @@ export default function WizardPage() {
         deadline: c.deadline ? String(c.deadline).slice(0, 10) : '',
         offer_images: Array.isArray(c.offer_images) ? c.offer_images : [],
         needs_delivery: c.delivery_method === 'delivery',
+        digital_product: c.delivery_method === 'digital',
         auto_accept: !!c.auto_accept_influencers,
         review_required: c.review_required === false ? false : true,
       }
@@ -375,7 +378,7 @@ export default function WizardPage() {
       budget: 0,
       status: 'DRAFT',
       // alegerile brandului: produs de livrat (adresă la aplicare) și aprobare manuală / acceptare directă
-      delivery_method: data.needs_delivery ? 'delivery' : null,
+      delivery_method: data.needs_delivery ? 'delivery' : data.digital_product ? 'digital' : null,
       auto_accept_influencers: data.campaign_type === 'PAID' && data.payment_mode === 'OFFER' ? false : !!data.auto_accept,
       platforms: data.platforms,
       offer_name: data.product_name || null,
@@ -588,17 +591,21 @@ export default function WizardPage() {
           <div className="nw-f">
             <span className="nw-lab">Trimiți un produs influencerilor?</span>
             <div className="nw-tiles">
-              {[
-                { v: false, icon: '🚫', title: 'Nu, fără colet', desc: 'Influencerii nu completează adresă de livrare.' },
-                { v: true, icon: '📦', title: 'Da, trimit produsul', desc: 'Influencerul își completează adresa când aplică.' },
-              ].map(opt => (
-                <button key={String(opt.v)} type="button" onClick={() => set('needs_delivery', opt.v)}
-                  className={`nw-tile ${data.needs_delivery === opt.v ? 'on' : ''}`} style={{ minHeight: 76 }}>
-                  <span className="ic">{opt.icon}</span>
-                  <span className="t"><b>{opt.title}</b><span>{opt.desc}</span></span>
-                  <span className="ck">{data.needs_delivery === opt.v && <Check size={13} strokeWidth={3} />}</span>
-                </button>
-              ))}
+              {([
+                { v: 'none', icon: '🚫', title: 'Nu, fără colet', desc: 'Influencerii nu completează adresă de livrare.' },
+                { v: 'delivery', icon: '📦', title: 'Da, trimit produsul', desc: 'Influencerul își completează adresa când aplică.' },
+                { v: 'digital', icon: '🎟️', title: 'Produs digital (voucher sau cod)', desc: 'Fără colet și fără deplasare: influencerul primește voucherul în platformă.' },
+              ] as const).map(opt => {
+                const cur = data.needs_delivery ? 'delivery' : data.digital_product ? 'digital' : 'none'
+                return (
+                  <button key={opt.v} type="button" onClick={() => setData(d => ({ ...d, needs_delivery: opt.v === 'delivery', digital_product: opt.v === 'digital' }))}
+                    className={`nw-tile ${cur === opt.v ? 'on' : ''}`} style={{ minHeight: 76 }}>
+                    <span className="ic">{opt.icon}</span>
+                    <span className="t"><b>{opt.title}</b><span>{opt.desc}</span></span>
+                    <span className="ck">{cur === opt.v && <Check size={13} strokeWidth={3} />}</span>
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
@@ -780,7 +787,7 @@ export default function WizardPage() {
               { label: 'Conținut', value: [data.tasks_ig_reel && 'Reel', data.tasks_ig_post && 'Post', data.tasks_tt_video && 'TikTok', data.tasks_stories_count > 0 && `${data.tasks_stories_count} Stories`].filter(Boolean).join(', ') || null, ok: hasContent },
               { label: 'Instrucțiuni', value: data.story_instructions ? data.story_instructions.substring(0, 50) + '...' : null, ok: !!data.story_instructions, optional: true },
               { label: 'Influenceri', value: `${data.max_influencers} persoane`, ok: true },
-              { label: 'Livrare produs', value: data.needs_delivery ? 'Da: influencerii completează adresa' : 'Nu: fără colet', ok: true },
+              { label: 'Livrare produs', value: data.needs_delivery ? 'Da: influencerii completează adresa' : data.digital_product ? 'Produs digital: voucher sau cod în platformă' : 'Nu: fără colet', ok: true },
               { label: 'Verificare material', value: reviewLabel(data.review_required), ok: true },
               { label: 'Aprobare', value: (data.campaign_type === 'PAID' && data.payment_mode === 'OFFER') || !data.auto_accept ? 'Aprobi tu fiecare influencer' : 'Acceptați direct, fără aprobare', ok: true },
               { label: 'Taxă management', value: feeInfo ? `${(slots * feeInfo.price).toLocaleString('ro-RO')} RON (${slots} × ${feeInfo.price.toLocaleString('ro-RO')} RON)` : null, ok: feeEnough, optional: true },

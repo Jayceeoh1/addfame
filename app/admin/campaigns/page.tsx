@@ -11,6 +11,7 @@ import { getManagedCampaigns, assignInfluencersToManaged, inviteInfluencersToBar
 import { approveApplication, generateCheckinCode, approveDeliverable as approveDeliverableAction } from '@/app/actions/collaborations'
 import { adminApproveApplication } from '@/app/actions/admin'
 import PayToWalletButton from '@/components/admin/PayToWalletButton'
+import VoucherField from '@/components/shared/VoucherField'
 import { createClient } from '@/lib/supabase/client'
 import {
   Briefcase, Search, Trash2, RefreshCw, Play, Pause,
@@ -1974,7 +1975,7 @@ export default function AdminCampaigns() {
                     <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4 grid grid-cols-2 gap-3 text-sm">
                       <div><p className="text-xs text-gray-400">Tip ofertă</p><p className="font-black">{selectedCampaign.offer_type === 'product' ? '📦 Produs' : '🛠️ Serviciu'}</p></div>
                       <div><p className="text-xs text-gray-400">Valoare ofertă</p><p className="font-black text-orange-600">{selectedCampaign.offer_value} RON</p></div>
-                      <div><p className="text-xs text-gray-400">Ridicare</p><p className="font-black">{selectedCampaign.delivery_method === 'pickup' ? '📍 Din locație' : '🚚 Livrare'}</p></div>
+                      <div><p className="text-xs text-gray-400">Ridicare</p><p className="font-black">{selectedCampaign.delivery_method === 'pickup' ? '📍 Din locație' : selectedCampaign.delivery_method === 'digital' ? '🎟️ Produs digital' : '🚚 Livrare'}</p></div>
                       <div><p className="text-xs text-gray-400">Locuri</p><p className="font-black">{selectedCampaign.current_influencers || 0}/{selectedCampaign.max_influencers}</p></div>
                       {selectedCampaign.pickup_location_name && (
                         <div className="col-span-2"><p className="text-xs text-gray-400">Locație pickup</p><p className="font-black">📍 {selectedCampaign.pickup_location_name}</p></div>
@@ -2455,8 +2456,16 @@ export default function AdminCampaigns() {
                             </div>
                           )}
 
+                          {/* Voucher (campanii cu produs digital) */}
+                          {selectedCampaign?.delivery_method === 'digital' && ['ACTIVE', 'COMPLETED'].includes(collab.status) && (
+                            <div className="mx-4 mb-3">
+                              <VoucherField collabId={collab.id} value={collab.voucher_code}
+                                onSaved={code => setCampaignCollabs(prev => prev.map(x => x.id === collab.id ? { ...x, voucher_code: code } : x))} />
+                            </div>
+                          )}
+
                           {/* Adresă livrare */}
-                          {(selectedCampaign?.delivery_method === 'delivery' || (selectedCampaign?.campaign_type?.toUpperCase() === 'BARTER' && selectedCampaign?.delivery_method !== 'pickup')) && (
+                          {(selectedCampaign?.delivery_method === 'delivery' || (selectedCampaign?.campaign_type?.toUpperCase() === 'BARTER' && selectedCampaign?.delivery_method !== 'pickup' && selectedCampaign?.delivery_method !== 'digital')) && (
                             <div className="mx-4 mb-3">
                               {collab.delivery_address ? (
                                 <div className="bg-white border-2 border-green-200 rounded-xl overflow-hidden">
@@ -2664,7 +2673,7 @@ export default function AdminCampaigns() {
                           )}
 
                           {/* Admin: marchează colet primit dacă influencerul nu a bifat */}
-                          {collab.status === 'ACTIVE' && !collab.package_received_at && (selectedCampaign?.delivery_method === 'delivery' || selectedCampaign?.campaign_type?.toUpperCase() === 'BARTER') && (
+                          {collab.status === 'ACTIVE' && !collab.package_received_at && (selectedCampaign?.delivery_method === 'delivery' || (selectedCampaign?.campaign_type?.toUpperCase() === 'BARTER' && selectedCampaign?.delivery_method !== 'digital' && selectedCampaign?.delivery_method !== 'pickup')) && (
                             <div className="mx-4 mb-2">
                               <button
                                 onClick={async () => {
@@ -3296,7 +3305,7 @@ export default function AdminCampaigns() {
                     <div>
                       <label className="text-xs font-bold text-gray-500 mb-1.5 block">Mod ridicare</label>
                       <div className="flex gap-2">
-                        {[{ v: 'delivery', l: '📦 Livrare' }, { v: 'pickup', l: '📍 Pickup' }].map(m => (
+                        {[{ v: 'delivery', l: '📦 Livrare' }, { v: 'pickup', l: '📍 Pickup' }, { v: 'digital', l: '🎟️ Digital' }].map(m => (
                           <button key={m.v} onClick={() => setEditForm((p: any) => ({ ...p, delivery_method: m.v }))}
                             className={`flex-1 px-3 py-2 rounded-xl text-xs font-black border-2 transition ${editForm.delivery_method === m.v ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
                             {m.l}

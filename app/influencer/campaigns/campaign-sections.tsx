@@ -184,6 +184,7 @@ const PLACEMENT: Record<string, string> = { bio: 'Adaugă în bio pe durata camp
 export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string, msg: string) => void }) {
   const barter = c.campaign_type?.toUpperCase() === 'BARTER'
   const delivery = c.delivery_method === 'delivery'
+  const digital = c.delivery_method === 'digital'
   const needsAddress = barter && delivery
   const tasks = buildTasks(c)
   const hashtags: string[] = typeof c.required_hashtags === 'string' ? c.required_hashtags.split(/\s+/).filter(Boolean) : arr(c.required_hashtags)
@@ -399,11 +400,14 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
           <div className="cp-kv">
             {c.offer_type && <div><span className="iu-label">Tip ofertă</span><b>{c.offer_type === 'product' ? 'Produs' : 'Serviciu'}</b></div>}
             {c.delivery_method && (
-              <div><span className="iu-label">{delivery ? 'Livrare' : 'Ridicare'}</span>
-                <b className="iu-row" style={{ gap: 6 }}>{delivery ? <><Truck size={14} /> Curier la adresă</> : <><MapPin size={14} /> Din locație</>}</b></div>
+              <div><span className="iu-label">{delivery ? 'Livrare' : digital ? 'Primire' : 'Ridicare'}</span>
+                <b className="iu-row" style={{ gap: 6 }}>{delivery ? <><Truck size={14} /> Curier la adresă</> : digital ? <>🎟️ Produs digital: voucher sau cod</> : <><MapPin size={14} /> Din locație</>}</b></div>
             )}
           </div>
-          {!delivery && (c.pickup_location_name || c.pickup_location_address) && (
+          {digital && (
+            <span className="iu-xs iu-muted">Nu primești colet și nu mergi la o locație: voucherul sau codul îl găsești în platformă, la colaborarea ta, după ce ești acceptat.</span>
+          )}
+          {!delivery && !digital && (c.pickup_location_name || c.pickup_location_address) && (
             <div className="iu-col" style={{ gap: 2 }}>
               {c.pickup_location_name && <b className="iu-sm">{c.pickup_location_name}</b>}
               {c.pickup_location_address && <span className="iu-xs iu-muted">{c.pickup_location_address}</span>}

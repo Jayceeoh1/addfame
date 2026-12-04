@@ -29,6 +29,7 @@ import EventApplicationsPanel from '@/components/events/EventApplicationsPanel'
 import CampaignInvoicesCard from '@/components/brand/campaigns/CampaignInvoicesCard'
 import RightsPanel from '@/components/brand/campaigns/RightsPanel'
 import ReviewSettingCard from '@/components/brand/campaigns/ReviewSettingCard'
+import VoucherField from '@/components/shared/VoucherField'
 import BriefsPanel from '@/components/campaigns/BriefsPanel'
 import { listCampaignBriefs } from '@/app/actions/campaign-briefs'
 import { getBrandCollabHistory } from '@/app/actions/brand-history'
@@ -783,7 +784,8 @@ export default function CampaignDetailPage() {
                       {isActive && <>
                       {packageSent && <span className="cx-pill blue">Produs trimis</span>}
                       {packageReceived && <span className="cx-pill green">Produs primit</span>}
-                      {noPackage && <span className="cx-pill">Produs netrimis</span>}
+                      {noPackage && campaign?.delivery_method !== 'digital' && <span className="cx-pill">Produs netrimis</span>}
+                      {campaign?.delivery_method === 'digital' && (collab.voucher_code ? <span className="cx-pill green">Voucher trimis</span> : <span className="cx-pill">Voucher netrimis</span>)}
                       {campaign?.delivery_method === 'pickup' && (collab.checked_in_at ? <span className="cx-pill indigo">La locație</span> : <span className="cx-pill">Neconfirmat la locație</span>)}
                       </>}
                     </>
@@ -804,6 +806,10 @@ export default function CampaignDetailPage() {
                   meta={`${collab.status === 'INVITED' ? 'Invitat' : 'Aplicat'} ${new Date(collab.created_at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}`}
                   expanded={expanded} onToggle={() => setOpenCards(o => ({ ...o, [collab.id]: !expanded }))}
                 >
+                    {campaign?.delivery_method === 'digital' && ['ACTIVE', 'COMPLETED'].includes(collab.status) && (
+                      <VoucherField collabId={collab.id} value={collab.voucher_code}
+                        onSaved={code => setCollabs((prev: any[]) => prev.map(x => x.id === collab.id ? { ...x, voucher_code: code } : x))} />
+                    )}
                     {collab.delivery_name && (
                       <div className="mt-3 p-3 rounded-xl border border-orange-200 bg-orange-50">
                         <div className="flex items-center justify-between mb-2">

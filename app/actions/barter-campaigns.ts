@@ -17,7 +17,7 @@ export interface CreateBarterCampaignInput {
   offer_image_url?: string
   offer_image_urls?: string[]
   offer_count: number
-  delivery_method: 'pickup' | 'delivery'
+  delivery_method: 'pickup' | 'delivery' | 'digital'
   pickup_location_name?: string
   pickup_location_address?: string
   pickup_lat?: number

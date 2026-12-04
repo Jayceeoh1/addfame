@@ -21,7 +21,8 @@ import { INFLUENCER_NICHES } from '@/lib/constants/registration'
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 type OfferType = 'product' | 'service'
-type DeliveryMethod = 'pickup' | 'delivery'
+// digital = produs digital (voucher, cod, abonament): nu se livrează nimic și nu se merge la locație
+type DeliveryMethod = 'pickup' | 'delivery' | 'digital'
 
 /** Platformele campaniei, deduse din sarcinile alese (aceeași regulă la draft, publicare și generatorul AI). */
 function derivePlatforms(data: WizardData): string[] {
@@ -891,7 +892,7 @@ function BarterCampaignWizardContent() {
       case 1: return data.offer_name.trim().length > 0 && parseFloat(data.offer_value) > 0 && !!data.deadline
       case 2: return data.offer_count >= 1
       case 3: return data.delivery_method !== null &&
-        (data.delivery_method === 'delivery' || data.pickup_location_name.length > 0)
+        (data.delivery_method === 'delivery' || data.delivery_method === 'digital' || data.pickup_location_name.length > 0)
       case 4: return true
       case 5: return data.tasks_stories_count >= 1 || data.tasks_ig_reel || data.tasks_ig_post ||
         data.tasks_ig_live || data.tasks_tt_video || data.tasks_tt_live || data.tasks_tt_duet ||
@@ -1337,6 +1338,17 @@ function BarterCampaignWizardContent() {
                   <small>Influencerul vine la tine</small>
                 </div>
                 {data.delivery_method === 'pickup' && <Tick />}
+              </OptionCard>
+              <OptionCard
+                selected={data.delivery_method === 'digital'}
+                onClick={() => set({ delivery_method: 'digital' })}
+              >
+                <span className="bz-emoji">🎟️</span>
+                <div>
+                  <b>Produs digital (voucher sau cod)</b>
+                  <small>Fără livrare și fără deplasare: influencerul primește voucherul în platformă</small>
+                </div>
+                {data.delivery_method === 'digital' && <Tick />}
               </OptionCard>
             </div>
 
@@ -1806,7 +1818,7 @@ function BarterCampaignWizardContent() {
                 label="Ridicare ofertă"
                 value={data.delivery_method === 'pickup'
                   ? `Ridicare: ${data.pickup_location_name}`
-                  : 'Livrare la domiciliu'}
+                  : data.delivery_method === 'digital' ? 'Produs digital (voucher sau cod)' : 'Livrare la domiciliu'}
               />
               <ReviewField
                 label="Stories solicitate"
@@ -1898,7 +1910,7 @@ function BarterCampaignWizardContent() {
             <ReviewField label="Ofertă" value={data.offer_type ? (data.offer_type === 'product' ? 'Free Product' : 'Free Service') : '—'} />
             <ReviewField label="Valoare" value={parseFloat(data.offer_value) > 0 ? `${data.offer_value} RON` : '—'} />
             <ReviewField label="Locuri (influenceri)" value={String(data.offer_count)} />
-            <ReviewField label="Livrare" value={data.delivery_method ? (data.delivery_method === 'pickup' ? 'Ridicare' : 'La domiciliu') : '—'} />
+            <ReviewField label="Livrare" value={data.delivery_method ? (data.delivery_method === 'pickup' ? 'Ridicare' : data.delivery_method === 'digital' ? 'Produs digital' : 'La domiciliu') : '—'} />
             <ReviewField label="Durată" value={data.duration_days ? `${data.duration_days} zile` : '—'} />
             <ReviewField label="Platforme" value={activePlatforms.length ? activePlatforms.join(', ') : '—'} />
             <div className="bz-sum-fee">
