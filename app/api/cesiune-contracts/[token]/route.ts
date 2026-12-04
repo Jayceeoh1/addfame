@@ -15,7 +15,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
   try {
     const { token } = await params
     const COLS = 'id, token, contract_number, influencer_name, influencer_email, influencer_phone, influencer_cnp, influencer_ci_serie, influencer_ci_numar, influencer_address, campaign_title, product_name, product_value_lei, brand_name, brand_cui, brand_reg_com, brand_address, brand_website, status, signed_at, created_at'
-    let { data, error } = await admin().from('cesiune_contracts').select(`${COLS}, clauses_version`).eq('token', token).single()
+    let { data, error } = await admin().from('cesiune_contracts').select(`${COLS}, clauses_version, ads_months, ads_territory`).eq('token', token).single()
+    if (error && /ads_months|ads_territory/.test(error.message || '')) {
+      // SQL 75 încă nerulat
+      ;({ data, error } = await admin().from('cesiune_contracts').select(`${COLS}, clauses_version`).eq('token', token).single() as any)
+    }
     if (error && /clauses_version/.test(error.message || '')) {
       // SQL 37 încă nerulat
       ;({ data, error } = await admin().from('cesiune_contracts').select(COLS).eq('token', token).single() as any)
@@ -96,7 +100,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
         const { data: camp } = await db.from('campaigns').select('id, title, offer_name, product_name, brand_id').eq('id', contract.campaign_id).maybeSingle()
         const { data: brand } = camp?.brand_id ? await db.from('brands').select('user_id, name, email').eq('id', camp.brand_id).maybeSingle() : { data: null }
         if (camp && brand) {
-          const r = rightsFor({ signed_at: now, clauses_version: (update as any).clauses_version ?? 1 })
+          const r = rightsFor({ signed_at: now, clauses_version: (update as any).clauses_version ?? 1, ads_months: (contract as any).ads_months })
           const adsUntil = new Date(r.adsUntil).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
           const creator = String(influencer_name || contract.influencer_name || 'Creatorul')
           const campaign = campaignName(camp as any)

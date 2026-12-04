@@ -20,12 +20,13 @@ export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const db = createAdminClient()
   const now = new Date()
-  // semnate acum între (6 luni + o marjă) și (6 luni − 30 de zile) — restul le filtrăm exact mai jos
-  const from = new Date(now); from.setUTCMonth(from.getUTCMonth() - ADS_MONTHS - 1)
+  // semnate acum între (24 de luni + o marjă) și (6 luni − 30 de zile) — restul le filtrăm exact mai jos
+  // contractele din campanii pot avea până la 24 de luni de reclame (ads_months)
+  const from = new Date(now); from.setUTCMonth(from.getUTCMonth() - 24 - 1)
   const to = new Date(now); to.setUTCMonth(to.getUTCMonth() - ADS_MONTHS); to.setUTCDate(to.getUTCDate() + ADS_REMINDER_DAYS + 1)
 
   const { data: rows, error } = await db.from('cesiune_contracts')
-    .select('id, campaign_id, influencer_name, signed_at, clauses_version')
+    .select('id, campaign_id, influencer_name, signed_at, clauses_version, ads_months')
     .eq('status', 'signed').is('ads_reminder_sent_at', null).not('campaign_id', 'is', null)
     .gte('signed_at', from.toISOString()).lte('signed_at', to.toISOString())
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

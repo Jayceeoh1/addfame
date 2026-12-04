@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { CheckCircle, PenLine, RotateCcw } from 'lucide-react'
-import { art7Clauses, CESIUNE_CLAUSES_VERSION } from '@/lib/cesiune-clauses'
+import { art7Clauses, CESIUNE_CLAUSES_VERSION, remunerationMode } from '@/lib/cesiune-clauses'
 
 type Contract = {
   id: string
@@ -27,6 +27,8 @@ type Contract = {
   status: string
   signed_at?: string
   clauses_version?: number | null
+  ads_months?: number | null
+  ads_territory?: string | null
 }
 
 export default function ContractCesiunePage() {
@@ -265,11 +267,15 @@ export default function ContractCesiunePage() {
 
             <div className="space-y-5 text-sm text-gray-700 leading-relaxed">
               <div><h4 className="font-black text-gray-900 mb-2">Art. 1 — Cedentul și Cesionarul</h4><p>Prezentul contract se încheie între Autorul-Cedent (creatorul de conținut identificat mai sus și prin datele completate la semnare) și ADD FAME DIGITAL S.R.L., în calitate de Beneficiar-Cesionar.</p></div>
-              <div><h4 className="font-black text-gray-900 mb-2">Art. 2 — Obiectul contractului</h4><p>Autorul creează o operă audio-vizuală (Înregistrarea) constând în prezentarea, desigilarea, examinarea și utilizarea produsului furnizat de Beneficiar, direct sau prin brandul partener, și cedează Beneficiarului drepturile patrimoniale asupra acesteia (reproducere, distribuire, comunicare publică, opere derivate, retransmisie), în schimbul produsului primit cu titlu de remunerație.</p></div>
+              <div><h4 className="font-black text-gray-900 mb-2">Art. 2 — Obiectul contractului</h4><p>{remunerationMode(contract) === 'product'
+                ? 'Autorul creează o operă audio-vizuală (Înregistrarea) constând în prezentarea, desigilarea, examinarea și utilizarea produsului furnizat de Beneficiar, direct sau prin brandul partener, și cedează Beneficiarului drepturile patrimoniale asupra acesteia (reproducere, distribuire, comunicare publică, opere derivate, retransmisie), în schimbul produsului primit cu titlu de remunerație.'
+                : 'Autorul creează, în cadrul campaniei indicate mai sus, o operă audio-vizuală (Înregistrarea) care promovează brandul partener și produsele sau serviciile acestuia și cedează Beneficiarului drepturile patrimoniale asupra acesteia (reproducere, distribuire, comunicare publică, opere derivate, retransmisie), în schimbul remunerației prevăzute la Art. 6.'}</p></div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 3 — Modalități de exploatare</h4><p>Beneficiarul difuzează și utilizează Înregistrarea în scop publicitar, inclusiv în campanii de <strong className="text-orange-600">publicitate plătită (ads)</strong> pe Meta (Facebook, Instagram), TikTok, YouTube și Google. Brandul partener al campaniei va utiliza Înregistrarea în scop publicitar, Beneficiarul putând pune Înregistrarea la dispoziția sa în acest scop.</p></div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 4 — Teritorialitatea</h4><p>Beneficiarul poate reproduce Înregistrarea în orice limbă și în orice teritoriu, cu respectarea legislației relevante.</p></div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 5 — Exclusivitatea</h4><p>Cesiunea drepturilor prevăzute în prezentul contract este <strong>exclusivă</strong>.</p></div>
-              <div><h4 className="font-black text-gray-900 mb-2">Art. 6 — Remunerația Autorului</h4><p>Remunerația este în natură — produsul furnizat de Beneficiar anterior semnării. Valoarea este prețul de vânzare al produsului din avizul/factura care l-a însoțit. Autorul confirmă primirea produsului și că acesta reprezintă echivalentul integral și suficient al drepturilor cedate. Eventualele obligații fiscale aferente vor fi îndeplinite conform legii aplicabile.</p></div>
+              <div><h4 className="font-black text-gray-900 mb-2">Art. 6 — Remunerația Autorului</h4><p>{remunerationMode(contract) === 'product'
+                ? 'Remunerația este în natură — produsul furnizat de Beneficiar anterior semnării. Valoarea este prețul de vânzare al produsului din avizul/factura care l-a însoțit. Autorul confirmă primirea produsului și că acesta reprezintă echivalentul integral și suficient al drepturilor cedate. Eventualele obligații fiscale aferente vor fi îndeplinite conform legii aplicabile.'
+                : 'Remunerația pentru cesiunea drepturilor este inclusă în onorariul convenit pentru colaborarea din campanie, plătit prin platforma AddFame. Autorul confirmă că acesta reprezintă echivalentul integral și suficient al drepturilor cedate și că nu va pretinde o altă sumă pentru utilizările prevăzute în prezentul contract. Eventualele obligații fiscale aferente vor fi îndeplinite conform legii aplicabile.'}</p></div>
               <div><h4 className="font-black text-gray-900 mb-2">Art. 7 — Durata și întinderea cesiunii</h4>
                 {/* Un contract deja semnat pe v1 rămâne cu textul semnat atunci. */}
                 {(contract.status !== 'signed' || (contract.clauses_version ?? 1) >= 2)

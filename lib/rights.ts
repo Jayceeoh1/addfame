@@ -1,6 +1,7 @@
 // Drepturile de utilizare a clipurilor, calculate din contractele de cesiune semnate.
 //   v1 (cesiune 6 luni): toate drepturile expiră după 6 luni.
 //   v2 (cesiune definitivă): folosire organică fără limită; reclame plătite (ads) 6 luni.
+//   Contractele generate din campanie au propria durată de reclame (ads_months, de ex. 12 luni).
 
 export const ADS_MONTHS = 6
 export const ADS_REMINDER_DAYS = 30
@@ -26,10 +27,10 @@ export interface RightsInfo {
   daysLeftAds: number       // zile rămase pentru ads (0 dacă au expirat)
 }
 
-export function rightsFor(c: { signed_at: string; clauses_version?: number | null }, now = new Date()): RightsInfo {
+export function rightsFor(c: { signed_at: string; clauses_version?: number | null; ads_months?: number | null }, now = new Date()): RightsInfo {
   const version = (c.clauses_version ?? 1) >= 2 ? 2 : 1
   const signed = new Date(c.signed_at)
-  const adsUntil = addMonths(signed, ADS_MONTHS)
+  const adsUntil = addMonths(signed, Number(c.ads_months) > 0 ? Number(c.ads_months) : ADS_MONTHS)
   const organicUntil = version === 2 ? null : adsUntil
   const daysLeftAds = Math.max(0, Math.ceil((adsUntil.getTime() - now.getTime()) / 86400000))
   const state: RightsState = now < adsUntil ? 'ads' : version === 2 ? 'organic' : 'expired'

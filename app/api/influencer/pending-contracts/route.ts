@@ -11,7 +11,7 @@ export async function GET() {
     const { data: inf } = await db.from('influencers').select('id, email').eq('user_id', user.id).maybeSingle()
     if (!inf) return NextResponse.json({ contracts: [] })
     const email = String(inf.email || user.email || '').trim().toLowerCase()
-    const COLS = 'id, token, campaign_title, brand_name, product_name, created_at'
+    const COLS = 'id, token, campaign_id, campaign_title, brand_name, product_name, created_at'
     const byId = db.from('cesiune_contracts').select(COLS).eq('status', 'sent').eq('influencer_id', inf.id).limit(5)
     const byEmail = email
       ? db.from('cesiune_contracts').select(COLS).eq('status', 'sent').ilike('influencer_email', email.replace(/[\\%_]/g, m => '\\' + m)).limit(5)

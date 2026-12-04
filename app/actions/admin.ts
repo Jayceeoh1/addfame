@@ -1361,6 +1361,7 @@ export async function adminUpdateCampaign(
       'offer_description', 'offer_image_url', 'offer_image_urls', 'offer_count',
       'delivery_method', 'pickup_location_name', 'pickup_location_address',
       'reservation_required', 'auto_accept_influencers',
+      'ads_contract', 'ads_months', 'review_required',
       'story_include_instagram', 'story_include_atmosphere',
       'story_include_product', 'story_instructions',
       'min_followers_target',

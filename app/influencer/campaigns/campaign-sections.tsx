@@ -209,8 +209,10 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
   const minDays = c.min_days_online > 0 ? c.min_days_online : 0
   const finishSteps = [
     { title: 'Aplică la campanie', sub: needsAddress ? 'Completează adresa de livrare' : 'Trimite aplicația ta' },
+    c.ads_contract === true && { title: 'Semnezi contractul de cesiune', sub: `După acceptare: materialul rulează ca reclamă în România, ${c.ads_months || 12} luni, și poate fi adaptat` },
     barter && delivery && { title: 'Primești produsul acasă', sub: 'Bifează în AddFame că l-ai primit' },
-    barter && !delivery && { title: 'Ridică de la locație', sub: c.pickup_location_name ? `Locație: ${c.pickup_location_name}` : 'Conform detaliilor brandului' },
+    digital && { title: 'Primești voucherul în platformă', sub: 'Fără colet și fără deplasare' },
+    barter && !delivery && !digital && { title: 'Ridică de la locație', sub: c.pickup_location_name ? `Locație: ${c.pickup_location_name}` : 'Conform detaliilor brandului' },
     c.review_required === true && { title: 'Încarcă materialul pentru verificare', sub: 'Brandul vede videoclipul înainte să-l postezi' },
     { title: `Postează în ${c.post_deadline_days || '3–5'} zile${barter ? ' de la primire' : ''}`, sub: c.review_required === true ? 'După ce brandul aprobă materialul' : 'Respectă instrucțiunile și hashtag-urile' },
     { title: 'Trimite dovada în AddFame', sub: 'Link postare + screenshot obligatoriu' },

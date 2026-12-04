@@ -1146,6 +1146,8 @@ export default function AdminCampaigns() {
       // campaniile plătite fără colet rămân fără livrare (altfel influencerii ar fi rugați să-și completeze adresa)
       delivery_method: selectedCampaign.delivery_method ?? (selectedCampaign.campaign_type?.toUpperCase() === 'BARTER' ? 'delivery' : null),
       pickup_location_name: selectedCampaign.pickup_location_name || '',
+      // contractul de cesiune pentru reclame, generat la acceptare (SQL 75)
+      ...(selectedCampaign.ads_contract !== undefined ? { ads_contract: !!selectedCampaign.ads_contract, ads_months: selectedCampaign.ads_months || 12 } : {}),
       pickup_location_address: selectedCampaign.pickup_location_address || '',
 
       // Story
@@ -3396,6 +3398,22 @@ export default function AdminCampaigns() {
                   </div>
                 </label>
               </div>
+
+              {/* Contract de cesiune pentru reclame, generat automat la acceptare (SQL 75) */}
+              {editForm.ads_contract !== undefined && (
+                <div>
+                  <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Contract pentru reclame</p>
+                  <label className="flex items-start gap-3 p-3 border-2 border-gray-100 rounded-xl cursor-pointer hover:border-indigo-200">
+                    <input type="checkbox" checked={!!editForm.ads_contract}
+                      onChange={e => setEditForm((p: any) => ({ ...p, ads_contract: e.target.checked }))}
+                      className="w-4 h-4 mt-0.5 rounded accent-indigo-500" />
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">Contract de cesiune la acceptare</p>
+                      <p className="text-xs text-gray-500">Când un influencer e acceptat, primește automat contractul: reclame plătite în România timp de {editForm.ads_months || 12} luni și acord pentru adaptarea materialului. Influencerul îl semnează înainte să înceapă.</p>
+                    </div>
+                  </label>
+                </div>
+              )}
 
               {/* Livrare produs la campaniile plătite (la barter se alege mai sus, la „Mod ridicare”) */}
               {selectedCampaign?.campaign_type?.toUpperCase() !== 'BARTER' && (

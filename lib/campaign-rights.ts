@@ -22,7 +22,7 @@ export async function loadCampaignRights(db: SupabaseClient, campaignId: string,
     .eq('id', campaignId).maybeSingle()
   if (!camp) return null
   const { data: rows } = await db.from('cesiune_contracts')
-    .select('id, contract_number, influencer_name, product_name, status, signed_at, clauses_version, brand_name, brand_cui, brand_reg_com')
+    .select('id, contract_number, influencer_name, product_name, status, signed_at, clauses_version, ads_months, brand_name, brand_cui, brand_reg_com')
     .eq('campaign_id', campaignId).in('status', ['signed', 'sent'])
     .order('signed_at', { ascending: true, nullsFirst: false })
   const signed = (rows || []).filter((r: any) => r.status === 'signed' && r.signed_at)
@@ -69,7 +69,7 @@ export async function loadBrandRights(db: SupabaseClient, brandId: string, now =
   const rows: any[] = []
   for (let i = 0; i < ids.length; i += 150) {
     const { data } = await db.from('cesiune_contracts')
-      .select('id, campaign_id, contract_number, influencer_name, product_name, status, signed_at, clauses_version')
+      .select('id, campaign_id, contract_number, influencer_name, product_name, status, signed_at, clauses_version, ads_months')
       .in('campaign_id', ids.slice(i, i + 150)).in('status', ['signed', 'sent'])
     rows.push(...(data || []))
   }

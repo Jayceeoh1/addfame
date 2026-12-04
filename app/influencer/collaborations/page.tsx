@@ -30,6 +30,8 @@ type Collaboration = {
   draft_status?: string | null
   // verificarea materialului cerută de brand (campaigns.review_required, SQL 73)
   review_required?: boolean | null
+  // token-ul contractului de cesiune nesemnat pentru această campanie (SQL 75)
+  contract_token?: string | null
   status: string
   created_at: string
   reserved_amount?: number
@@ -307,6 +309,7 @@ function collabStatus(c: any, expired: boolean): Pastel {
   if (c.status === 'COMPLETED') return { label: 'Finalizat', ...VIO }
   if (c.status === 'REJECTED') return { label: 'Respins', ...GRY }
   if (c.status === 'ACTIVE') {
+    if (c.contract_token) return { label: 'Semnează contractul', ...ORG }
     if (isPendingReview(c)) return { label: 'În revizuire la brand', ...AMB }
     if (isRejectedPost(c)) return { label: 'Post respins', ...RED }
     if (waitingDraft(c)) return needsMaterial(c) ? { label: 'Încarcă materialul', ...AMB } : c.draft_status === 'pending' ? { label: 'Material la verificare', ...AMB } : { label: 'Modificări cerute', ...ORG }
@@ -514,6 +517,7 @@ function DeliverableSection({ collab, onUpdated }: { collab: Collaboration; onUp
     }
     if (!licenseConsent) { setError('Trebuie să accepți acordul de utilizare a conținutului pentru a trimite dovada'); return }
     if (briefBlocks) { setError('Bifează „Am citit și respect brieful” (sus, în Brieful tău) înainte să trimiți postarea.'); return }
+    if ((collab as any).contract_token) { setError('Semnează întâi contractul de cesiune pentru această campanie.'); return }
     if ((collab as any).review_required === true && (collab as any).draft_status !== 'approved') {
       setError('Brandul vrea să verifice materialul înainte de postare. Încarcă videoclipul la „Materialul pentru verificare” și așteaptă aprobarea.'); return
     }
@@ -883,7 +887,13 @@ export default function CollaborationsPage() {
           const { data: rows, error: rrErr } = await sb.from('campaigns').select('id, review_required').in('id', campIds)
           if (!rrErr) for (const r of rows || []) rr[(r as any).id] = (r as any).review_required ?? null
         }
-        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null, review_required: rr[c.campaign_id] ?? null })))
+        // contractul de cesiune pentru reclame, generat la acceptare și încă nesemnat (SQL 75)
+        const toSign: Record<string, string> = {}
+        try {
+          const pc = await fetch('/api/influencer/pending-contracts').then(r => r.json())
+          for (const k of pc?.contracts || []) if (k?.campaign_id && k?.token && !toSign[k.campaign_id]) toSign[k.campaign_id] = k.token
+        } catch { /* fără contracte în așteptare */ }
+        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null, review_required: rr[c.campaign_id] ?? null, contract_token: c.status === 'ACTIVE' ? (toSign[c.campaign_id] || null) : null })))
       }
     } catch (e) { console.error(e) }
     finally { setLoading(false) }
@@ -1281,6 +1291,11 @@ export default function CollaborationsPage() {
 
         {(c.status === 'ACTIVE' || c.status === 'COMPLETED') && (
           <>
+          {c.contract_token && (
+            <Note tone="amber" title="📝 Semnează contractul de cesiune" right={<a className="iu-btn p" href={`/contract-cesiune/${c.contract_token}`} style={{ height: 34 }}><FileText size={14} /> Semnează</a>}>
+              <span className="iu-xs">Pentru această campanie, materialul tău va fi folosit în reclame plătite pe teritoriul României timp de 12 luni și poate fi adaptat pentru reclame. Semnează contractul ca să poți începe colaborarea.</span>
+            </Note>
+          )}
           <CollabBrief collabId={c.id} />
           {c.campaigns?.delivery_method === 'digital' && (
             (c as any).voucher_code ? (
@@ -1296,7 +1311,7 @@ export default function CollaborationsPage() {
           {c.status === 'ACTIVE' && !c.deliverable_submitted_at && reviewInfluencerNote(c.review_required ?? null) && !c.draft_status && (
             <div className="iu-xs" style={{ fontWeight: 700, color: '#4a4770' }}>{reviewInfluencerNote(c.review_required ?? null)}</div>
           )}
-          <DraftReview collabId={c.id} role="influencer" canUpload={c.status === 'ACTIVE' && canUploadMaterial(c.review_required ?? null)} required={c.review_required ?? null} />
+          <DraftReview collabId={c.id} role="influencer" canUpload={c.status === 'ACTIVE' && !c.contract_token && canUploadMaterial(c.review_required ?? null)} required={c.review_required ?? null} />
           <DisputeButton collabId={c.id} role="influencer" />
           </>
         )}
@@ -1461,7 +1476,8 @@ export default function CollaborationsPage() {
         )
         : <Link href={`/influencer/inbox?collab=${c.id}`} className="iu-btn"><MessageSquare size={15} /> Deschide chat</Link>
     } else if (c.status === 'ACTIVE') {
-      if (isRejectedPost(c)) main = <button className="iu-btn p" onClick={() => setDeliverableModalId(c.id)}><Upload size={15} /> Retrimite dovada</button>
+      if (c.contract_token) main = <a className="iu-btn p" href={`/contract-cesiune/${c.contract_token}`}><FileText size={15} /> Semnează contractul</a>
+      else if (isRejectedPost(c)) main = <button className="iu-btn p" onClick={() => setDeliverableModalId(c.id)}><Upload size={15} /> Retrimite dovada</button>
       else if (needsAddress(c)) main = <button className="iu-btn p" onClick={() => setAddressModal({ collabId: c.id })}><Truck size={15} /> Adaugă adresa</button>
       else if (isDeliveryBarter(c) && !c.package_received_at && c.package_sent_at) main = <button className="iu-btn p" onClick={() => confirmPackageReceived(c)}><Package size={15} /> Am primit coletul</button>
       else if (isPickupBarter(c) && !c.checked_in_at) main = <button className="iu-btn p" onClick={toggle}><Check size={15} /> Check-in</button>
