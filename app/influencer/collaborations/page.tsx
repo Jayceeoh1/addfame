@@ -1,4 +1,5 @@
 'use client'
+import InstagramPosts from '@/components/influencer/InstagramPosts'
 import { campaignName } from '@/lib/campaign-name'
 // @ts-nocheck
 import React from 'react'
@@ -504,6 +505,19 @@ function DeliverableSection({ collab, onUpdated }: { collab: Collaboration; onUp
   const addUrl = () => setUrls(prev => [...prev, ''])
   const removeUrl = (i: number) => setUrls(prev => prev.filter((_, idx) => idx !== i))
   const updateUrl = (i: number, val: string) => setUrls(prev => prev.map((u, idx) => idx === i ? val : u))
+  // postare aleasă din Instagram (API): o pune în primul câmp gol sau o adaugă; a doua apăsare o scoate
+  const pickIg = (link: string) => {
+    setError(null)
+    setUrls(prev => {
+      const norm = (u: string) => u.replace(/[?#].*$/, '').replace(/\/$/, '')
+      if (prev.some(u => u && norm(u) === norm(link))) {
+        const left = prev.filter(u => !(u && norm(u) === norm(link)))
+        return left.length ? left : ['']
+      }
+      const empty = prev.findIndex(u => !u.trim())
+      return empty >= 0 ? prev.map((u, i) => i === empty ? link : u) : [...prev, link]
+    })
+  }
 
   const wasRejected = !!collab.deliverable_rejected_at && !collab.deliverable_submitted_at
   const isSubmitted = !!collab.deliverable_submitted_at && !collab.deliverable_approved_at && !collab.deliverable_rejected_at
@@ -583,6 +597,7 @@ function DeliverableSection({ collab, onUpdated }: { collab: Collaboration; onUp
             </div>
           ))}
           <button type="button" onClick={addUrl} className="ic-linkbtn">+ Adaugă alt link (story, post, reel etc.)</button>
+          <InstagramPosts mode="pick" picked={urls} onPick={pickIg} />
         </div>
       </div>
 

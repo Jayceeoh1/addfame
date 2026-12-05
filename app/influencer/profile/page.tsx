@@ -1,6 +1,7 @@
 'use client'
 // @ts-nocheck
 
+import InstagramPosts from '@/components/influencer/InstagramPosts'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
@@ -878,6 +879,11 @@ export default function ProfilePage() {
               )
             })}
           </div>
+          {igData?.connected && (
+            <div style={{ marginTop: 14 }}>
+              <InstagramPosts mode="view" limit={9} />
+            </div>
+          )}
         </div>
 
         {/* ── Prețuri ──────────────────────────────────────────── */}
