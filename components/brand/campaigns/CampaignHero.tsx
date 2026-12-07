@@ -30,7 +30,7 @@ export function CampaignHero({ campaign, collabs, counts, editing, editForm, set
             {campaign.status === 'DRAFT' && <span className="text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">⚠ Nevizibil influencerilor</span>}
           </div>
           {editing
-            ? <input className="field text-xl font-black mb-1 w-full" value={editForm.title || ''} onChange={e => setEditForm((p: any) => ({ ...p, title: e.target.value }))} placeholder="Titlu campanie" />
+            ? <input className="field text-xl font-black mb-1 w-full" value={editForm.title || ''} onChange={e => setEditForm((p: any) => ({ ...p, title: e.target.value }))} placeholder={campaign.campaign_type === 'BARTER' ? 'Titlul campaniei (ex. Moș Crăciun vine)' : 'Titlu campanie'} />
             : <h1 className="text-xl font-black text-gray-900 mb-0.5 leading-snug">{campaignName(campaign, campaign.title)}</h1>}
           <p className="text-gray-500 font-medium text-sm">{campaign.brand_name}</p>
         </div>
@@ -146,7 +146,9 @@ function CampaignDetails({ campaign, editing, editForm, setEditForm }: any) {
       {(campaign.offer_name || campaign.offer_description) && (
         <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4">
           <p className="text-xs font-black text-amber-700 uppercase tracking-wider mb-2">🎁 Detalii ofertă</p>
-          {campaign.offer_name && <p className="text-sm font-bold text-gray-900 mb-1">{campaign.offer_name}</p>}
+          {editing && campaign.campaign_type === 'BARTER'
+            ? <div className="mb-2"><p className="text-xs font-bold text-amber-700 mb-1">Ce primește influencerul</p><input className="field" value={editForm.offer_name || ''} onChange={e => setEditForm((p: any) => ({ ...p, offer_name: e.target.value }))} placeholder="ex. Un fotoliu pentru copii" /></div>
+            : campaign.offer_name && <p className="text-sm font-bold text-gray-900 mb-1">🎁 Primește: {campaign.offer_name}</p>}
           {campaign.offer_description && <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{campaign.offer_description}</p>}
           <div className="flex gap-4 mt-3 text-xs">
             {campaign.offer_value > 0 && <p className="font-bold text-amber-700">Valoare: {campaign.offer_value} RON</p>}

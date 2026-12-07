@@ -548,6 +548,8 @@ export default function CampaignsPage() {
         .cm-brand { display:flex; align-items:center; gap:10px; min-width:0; }
         .cm-brand span.nm { font-size:13px; font-weight:700; color:#4a4770; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .cm-title { font-family:var(--font-display,system-ui),system-ui,sans-serif; font-weight:700; font-size:18px; letter-spacing:-.01em; line-height:1.25; color:#14123a; margin:0; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .cm-gift { margin:6px 0 0; font-size:13px; color:#5b2fd0; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
+  .cm-gift b { font-weight:800; }
         .cm-desc { margin:0; font-size:13px; color:#6a6690; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
         .cm-stat { display:flex; gap:6px; padding:12px 0; border-top:1px solid #eeecf7; border-bottom:1px solid #eeecf7; }
         .cm-stat > div { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -980,7 +982,10 @@ export default function CampaignsPage() {
                           : <span className="iu-face" style={{ width: 28, height: 28, fontSize: 11, background: '#e6f0ff', color: '#1d4fb8' }}>{initials(c.brand_name)}</span>}
                         <span className="nm">{c.brand_name}</span>
                       </div>
-                      <h3 className="cm-title">{c.offer_name || 'Campanie barter'}</h3>
+                      <h3 className="cm-title">{campaignName(c, 'Campanie barter')}</h3>
+                      {c.offer_name && campaignName(c) !== c.offer_name && (
+                        <p className="cm-gift">🎁 Primești: <b>{c.offer_name}</b></p>
+                      )}
                       {c.offer_description && <p className="cm-desc">{c.offer_description}</p>}
 
                       <div className="cm-stat">
@@ -1039,7 +1044,7 @@ export default function CampaignsPage() {
             <div className="cm-sheet-head">
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p className="iu-label" style={{ margin: 0 }}>{selected.campaign_type === 'BARTER' ? 'Campanie barter' : 'Campanie plătită'}</p>
-                <h2 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 17 }}>{selected.title?.replace(/^(\[(Barter|Managed|Paid)\]\s*)+/i, '') || selected.brand_name}</h2>
+                <h2 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 17 }}>{campaignName(selected, selected.brand_name)}</h2>
                 <p className="iu-muted iu-xs" style={{ margin: '1px 0 0', fontWeight: 600 }}>{selected.brand_name}</p>
               </div>
               <button onClick={() => setSelected(null)} className="cm-x" aria-label="Închide"><X size={18} /></button>

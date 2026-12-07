@@ -1,6 +1,6 @@
 'use client'
 // @ts-nocheck
-import { campaignName } from '@/lib/campaign-name'
+import { campaignName, isGenericBarterTitle, stripCampaignTags } from '@/lib/campaign-name'
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -153,7 +153,7 @@ export default function CampaignDetailPage() {
       if (campErr || !camp) { router.replace('/brand/campaigns'); return }
       setCampaign(camp)
       if (camp?.campaign_type === 'OPEN_CALL') setView(v => (v === 'collabs' ? 'participanti' : v))
-      setEditForm(camp)
+      setEditForm(editableForm(camp))
       const { data: collabData } = await sb.from('collaborations')
         .select('*, reserved_amount, payment_amount, platform_fee, deliverable_url, deliverable_note, deliverable_submitted_at, deliverable_approved_at, deliverable_rejected_at, deliverable_rejection_reason, completed_at, delivery_name, delivery_phone, delivery_address, delivery_city, delivery_county, delivery_postal_code, checked_in_at')
         .eq('campaign_id', campaignId).order('created_at', { ascending: false })
@@ -244,7 +244,9 @@ export default function CampaignDetailPage() {
       if (!user) throw new Error('Neautentificat')
       const { data: brand } = await sb.from('brands').select('id').eq('user_id', user.id).single()
       if (!brand) throw new Error('Brand negăsit')
-      const patch = { title: editForm.title, description: editForm.description, budget: Number(editForm.budget), deliverables: editForm.deliverables, deadline: editForm.deadline, platforms: editForm.platforms, niches: editForm.niches, countries: editForm.countries }
+      const newTitle = String(editForm.title ?? '').replace(/\s+/g, ' ').trim()
+      const patch: any = { title: newTitle || campaign?.title, description: editForm.description, budget: Number(editForm.budget), deliverables: editForm.deliverables, deadline: editForm.deadline, platforms: editForm.platforms, niches: editForm.niches, countries: editForm.countries }
+      if (campaign?.campaign_type === 'BARTER' && String(editForm.offer_name ?? '').trim()) patch.offer_name = String(editForm.offer_name).trim()
       const { error } = await sb.from('campaigns').update(patch).eq('id', campaignId).eq('brand_id', brand.id)
       if (error) throw error
       setCampaign((p: any) => p ? { ...p, ...patch } : null)
@@ -562,7 +564,7 @@ export default function CampaignDetailPage() {
         saving={saving} statusLoading={statusLoading}
         menuOpen={menuOpen} setMenuOpen={setMenuOpen} menuRef={menuRef}
         onRefresh={fetchAll} onSaveEdit={saveEdit}
-        onCancelEdit={() => { setEditing(false); setEditForm(campaign) }}
+        onCancelEdit={() => { setEditing(false); setEditForm(editableForm(campaign)) }}
         onStartEdit={() => setEditing(true)}
         onChangeStatus={changeStatus}
         onShowPause={() => setShowPauseModal(true)}
@@ -862,4 +864,11 @@ export default function CampaignDetailPage() {
       )}
     </div>
   )
+}
+
+// Formularul de editare: titlul generat automat la barter („[Barter] Brand — Produs gratuit…”) apare gol, ca brandul să scrie titlul real.
+function editableForm(c: any) {
+  if (!c) return {}
+  const t = c.campaign_type === 'BARTER' && isGenericBarterTitle(c.title) ? '' : stripCampaignTags(c.title)
+  return { ...c, title: t }
 }

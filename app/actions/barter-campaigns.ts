@@ -10,6 +10,8 @@ import { saveReviewRequired } from '@/lib/review-required'
 
 export interface CreateBarterCampaignInput {
   offer_type: 'product' | 'service'
+  /** Titlul campaniei (ex. „Moș Crăciun vine”); offer_name = ce primește influencerul (ex. „Un fotoliu pentru copii”). */
+  campaign_title?: string
   offer_name: string
   offer_value: number
   offer_description?: string
@@ -156,7 +158,8 @@ export async function createBarterCampaign(data: CreateBarterCampaignInput) {
     const platformLabel = data.platforms?.length === 1
       ? data.platforms[0].charAt(0) + data.platforms[0].slice(1).toLowerCase()
       : data.platforms?.length > 1 ? 'Multi-platform' : 'Social Media'
-    const title = `[Barter] ${brand.name} — ${offerTypeLabel} (${platformLabel})`
+    const customTitle = String(data.campaign_title ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
+    const title = customTitle || `[Barter] ${brand.name} — ${offerTypeLabel} (${platformLabel})`
 
     const { data: campaign, error } = await supabase.from('campaigns').insert({
       brand_id: brand.id, brand_name: brand.name, title,
@@ -274,9 +277,10 @@ export async function saveDraftBarterCampaign(data: Partial<CreateBarterCampaign
     const platformLabel = data.platforms?.length === 1
       ? data.platforms[0].charAt(0) + data.platforms[0].slice(1).toLowerCase()
       : data.platforms?.length && data.platforms.length > 1 ? 'Multi-platform' : 'Social Media'
-    const title = data.offer_name
+    const customTitle = String((data as any).campaign_title ?? '').replace(/\s+/g, ' ').trim().slice(0, 100)
+    const title = customTitle || (data.offer_name
       ? `[Barter] ${brand.name} — ${offerTypeLabel} (${platformLabel})`
-      : `[Draft] ${brand.name} — campanie nouă`
+      : `[Draft] ${brand.name} — campanie nouă`)
 
     const deadline = data.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 

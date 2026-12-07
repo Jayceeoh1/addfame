@@ -1,5 +1,6 @@
 'use client'
 
+import { isGenericBarterTitle, stripCampaignTags } from '@/lib/campaign-name'
 import { useState, useRef, useCallback, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createBarterCampaign, saveDraftBarterCampaign, publishBarterDraft } from '@/app/actions/barter-campaigns'
@@ -38,6 +39,7 @@ interface WizardData {
   // Step 1
   offer_type: OfferType | null
   // Step 2
+  campaign_title: string
   offer_name: string
   offer_value: string
   offer_description: string
@@ -647,6 +649,7 @@ function ReviewField({ label, value }: { label: string; value: string }) {
 
 const INITIAL: WizardData = {
   offer_type: null,
+  campaign_title: '',
   offer_name: '',
   offer_value: '',
   offer_description: '',
@@ -729,6 +732,7 @@ function BarterCampaignWizardContent() {
       setData(prev => ({
         ...prev,
         offer_type: c.offer_type || prev.offer_type,
+        campaign_title: c.title && !isGenericBarterTitle(c.title) && !/^\s*\[Draft\]/i.test(c.title) ? stripCampaignTags(c.title) : prev.campaign_title,
         offer_name: c.offer_name || prev.offer_name,
         offer_value: c.offer_value ? String(c.offer_value) : prev.offer_value,
         offer_description: c.offer_description || prev.offer_description,
@@ -889,7 +893,7 @@ function BarterCampaignWizardContent() {
   const canProceed = (): boolean => {
     switch (step) {
       case 0: return data.offer_type !== null
-      case 1: return data.offer_name.trim().length > 0 && parseFloat(data.offer_value) > 0 && !!data.deadline
+      case 1: return data.campaign_title.trim().length > 0 && data.offer_name.trim().length > 0 && parseFloat(data.offer_value) > 0 && !!data.deadline
       case 2: return data.offer_count >= 1
       case 3: return data.delivery_method !== null &&
         (data.delivery_method === 'delivery' || data.delivery_method === 'digital' || data.pickup_location_name.length > 0)
@@ -918,6 +922,7 @@ function BarterCampaignWizardContent() {
     try {
       const result = await saveDraftBarterCampaign({
         offer_type: data.offer_type,
+        campaign_title: data.campaign_title,
         offer_name: data.offer_name,
         offer_value: data.offer_value ? parseFloat(data.offer_value) : undefined,
         offer_description: data.offer_description,
@@ -1002,6 +1007,7 @@ function BarterCampaignWizardContent() {
         // Creare + publicare directă
         result = await createBarterCampaign({
         offer_type: data.offer_type!,
+        campaign_title: data.campaign_title,
         offer_name: data.offer_name,
         offer_value: parseFloat(data.offer_value),
         offer_description: data.offer_description,
@@ -1192,10 +1198,22 @@ function BarterCampaignWizardContent() {
         {step === 1 && (
           <Section badge={2} title={`Ce ${offerLabel.toLowerCase()} oferi?`} sub="Completează detaliile ofertei">
             <div className="bz-f">
-              <label>Numele {data.offer_type === 'product' ? 'produsului' : 'serviciului'} *</label>
+              <label>Titlul campaniei *</label>
               <input
                 type="text"
-                placeholder={data.offer_type === 'product' ? 'ex. Meniu Dublu Quesadilla' : 'ex. Abonament sala lunar'}
+                placeholder="ex. Moș Crăciun vine"
+                value={data.campaign_title}
+                onChange={e => set({ campaign_title: e.target.value })}
+                maxLength={80}
+                className="bz-input"
+              />
+              <small style={{ color: '#6b6890', fontSize: 12 }}>Numele campaniei, cum îl văd influencerii în listă. Nu scrie aici produsul.</small>
+            </div>
+            <div className="bz-f">
+              <label>Ce primește influencerul ({data.offer_type === 'product' ? 'produsul' : 'serviciul'}) *</label>
+              <input
+                type="text"
+                placeholder={data.offer_type === 'product' ? 'ex. Un fotoliu pentru copii' : 'ex. Abonament lunar la sală'}
                 value={data.offer_name}
                 onChange={e => set({ offer_name: e.target.value })}
                 maxLength={100}
@@ -1804,7 +1822,8 @@ function BarterCampaignWizardContent() {
             <div className="bz-rv">
               <h3>Detalii ofertă</h3>
               <ReviewField label="Tip ofertă" value={data.offer_type === 'product' ? 'Free Product' : 'Free Service'} />
-              <ReviewField label={data.offer_type === 'product' ? 'Produs' : 'Serviciu'} value={data.offer_name} />
+              <ReviewField label="Titlul campaniei" value={data.campaign_title} />
+              <ReviewField label={data.offer_type === 'product' ? 'Produsul primit' : 'Serviciul primit'} value={data.offer_name} />
               {data.offer_description && <ReviewField label="Descriere" value={data.offer_description} />}
               <ReviewField label="Valoare" value={`${data.offer_value} RON`} />
               <ReviewField label="Nr. influenceri" value={String(data.offer_count)} />
@@ -1905,7 +1924,8 @@ function BarterCampaignWizardContent() {
         <div className="bz-side">
           <div className="bu-card bz-sum">
             <p className="bu-label" style={{ margin: 0 }}>Rezumat</p>
-            <h3 style={{ marginBottom: 6 }}>{data.offer_name || 'Campania ta barter'}</h3>
+            <h3 style={{ marginBottom: 6 }}>{data.campaign_title || 'Campania ta barter'}</h3>
+            {data.offer_name && <ReviewField label="Primește" value={data.offer_name} />}
             <ReviewField label="Tip campanie" value="Barter" />
             <ReviewField label="Ofertă" value={data.offer_type ? (data.offer_type === 'product' ? 'Free Product' : 'Free Service') : '—'} />
             <ReviewField label="Valoare" value={parseFloat(data.offer_value) > 0 ? `${data.offer_value} RON` : '—'} />

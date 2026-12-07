@@ -3225,7 +3225,7 @@ export default function AdminCampaigns() {
                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Date generale</p>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs font-bold text-gray-500 mb-1.5 block">Titlu campanie</label>
+                    <label className="text-xs font-bold text-gray-500 mb-1.5 block">Titlu campanie (ex. „Moș Crăciun vine”)</label>
                     <input value={editForm.title} onChange={e => setEditForm((p: any) => ({ ...p, title: e.target.value }))}
                       className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm outline-none focus:border-indigo-400 font-bold" />
                   </div>
@@ -3295,7 +3295,7 @@ export default function AdminCampaigns() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-500 mb-1.5 block">Nume produs / ofertă</label>
+                      <label className="text-xs font-bold text-gray-500 mb-1.5 block">Ce primește influencerul (produs / serviciu, ex. „Un fotoliu pentru copii”)</label>
                       <input value={editForm.offer_name} onChange={e => setEditForm((p: any) => ({ ...p, offer_name: e.target.value }))}
                         className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm outline-none focus:border-indigo-400" />
                     </div>

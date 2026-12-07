@@ -2,6 +2,7 @@
 // @ts-nocheck
 // Secțiuni comune pentru vizualizarea unei campanii de către influencer
 // (folosite de foaia de detalii din /influencer/campaigns și de /influencer/campaigns/[id]).
+import { campaignName } from '@/lib/campaign-name'
 import React from 'react'
 import { Copy, ExternalLink, FileText, Ban, Truck, MapPin, CalendarCheck, Check } from 'lucide-react'
 import { InstagramIcon, TikTokIcon, YoutubeIcon, TwitterXIcon, LinkedInIcon } from '@/components/shared/platform-icons'
@@ -110,7 +111,7 @@ export function CampaignHero({ c, applied, imageUrl }: { c: any; applied?: boole
   const expired = days < 0
   const urgent = !expired && days <= 3
   const spots = (c.max_influencers || 0) - (c.current_influencers || 0)
-  const title = (c.title || '').replace(/^(\[(Barter|Managed|Paid)\]\s*)+/i, '') || c.brand_name
+  const title = campaignName(c, c.brand_name)
   return (
     <div className={`cp-hero ${barter ? 'barter' : ''}`}>
       {imageUrl && <img src={imageUrl} alt={title} />}
