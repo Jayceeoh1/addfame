@@ -1238,13 +1238,13 @@ function BarterCampaignWizardContent() {
               )}
             </div>
             <div className="bz-f">
-              <label>Descriere <small>(opțional)</small></label>
+              <label>Despre ofertă / descrierea campaniei <small>(opțional)</small></label>
               <textarea
                 placeholder={`ex. ${data.offer_type === 'product' ? 'One of the best quesadilla in town 🌮' : 'Timp de 30 de zile ești invitatul nostru 😊'}`}
                 value={data.offer_description}
                 onChange={e => set({ offer_description: e.target.value })}
-                rows={6}
-                maxLength={1000}
+                rows={10}
+                maxLength={4000}
                 className="bz-input"
               />
             </div>

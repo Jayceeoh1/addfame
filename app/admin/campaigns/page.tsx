@@ -1797,7 +1797,7 @@ export default function AdminCampaigns() {
                   {/* Produs */}
                   {(selectedCampaign.product_name || selectedCampaign.offer_name) && (
                     <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
-                      <p className="text-xs font-black text-blue-700 uppercase tracking-wider mb-2">📦 Produs / Ofertă</p>
+                      <p className="text-xs font-black text-blue-700 uppercase tracking-wider mb-2">🎁 Ce primește influencerul</p>
                       <p className="font-black text-gray-900">{selectedCampaign.product_name || selectedCampaign.offer_name}</p>
                       {selectedCampaign.product_url && isValidUrl(selectedCampaign.product_url) && (
                         <a href={safeUrl(selectedCampaign.product_url)} target="_blank" rel="noopener noreferrer"
@@ -1806,7 +1806,7 @@ export default function AdminCampaigns() {
                         </a>
                       )}
                       {(selectedCampaign.product_description || selectedCampaign.offer_description) && (
-                        <p className="text-sm text-gray-600 mt-2 leading-relaxed">
+                        <p className="text-sm text-gray-600 mt-2 leading-relaxed whitespace-pre-wrap">
                           {selectedCampaign.product_description || selectedCampaign.offer_description}
                         </p>
                       )}
@@ -1814,10 +1814,10 @@ export default function AdminCampaigns() {
                   )}
 
                   {/* Descriere */}
-                  {selectedCampaign.description && (
+                  {selectedCampaign.description && String(selectedCampaign.description).replace(/\s+/g, ' ').trim() !== String(selectedCampaign.offer_description || selectedCampaign.product_description || '').replace(/\s+/g, ' ').trim() && (
                     <div>
                       <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-2">Descriere campanie</p>
-                      <p className="text-sm text-gray-600 leading-relaxed">{selectedCampaign.description}</p>
+                      <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{selectedCampaign.description}</p>
                     </div>
                   )}
 

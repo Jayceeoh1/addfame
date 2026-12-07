@@ -283,7 +283,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
       )}
 
       {/* Descriere / Brief */}
-      {c.description && (
+      {c.description && !(barter && sameText(c.description, c.offer_description)) && (
         <div className="iu-card cp-sec">
           <h3>Descriere</h3>
           <p className="cp-txt">{c.description}</p>
@@ -294,7 +294,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
       {barter && (c.offer_name || c.offer_description) && (
         <div className="iu-card cp-sec">
           <span className="iu-label">Despre ofertă</span>
-          {c.offer_name && <h3>{c.offer_name}</h3>}
+          {c.offer_name && <h3>🎁 Primești: {c.offer_name}</h3>}
           {c.offer_description && <p className="cp-txt">{c.offer_description}</p>}
         </div>
       )}
@@ -495,4 +495,10 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
       )}
     </>
   )
+}
+
+/** Același text (ignoră spațiile): la barter, descrierea campaniei e copiată din descrierea ofertei. */
+function sameText(a?: string | null, b?: string | null) {
+  const n = (v?: string | null) => String(v ?? '').replace(/\s+/g, ' ').trim()
+  return !!n(a) && n(a) === n(b)
 }
