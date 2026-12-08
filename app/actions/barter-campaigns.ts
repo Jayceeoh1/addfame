@@ -1,5 +1,6 @@
 'use server'
 
+import { saveTimeline } from '@/lib/campaign-timeline'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { chargeCampaignFee } from '@/lib/campaign-fee'
@@ -78,6 +79,9 @@ export interface CreateBarterCampaignInput {
   elig_niches?: string[]
   platforms: string[]
   deadline?: string
+  /** Zile de înscriere (de la aprobare) și zile de realizare după înscrieri — SQL 77 */
+  enroll_days?: number
+  work_days?: number
 }
 
 // Generează textul deliverables din toate platformele selectate
@@ -229,6 +233,7 @@ export async function createBarterCampaign(data: CreateBarterCampaignInput) {
 
     if (error) throw new Error(`Eroare la salvare: ${error.message}`)
     await saveReviewRequired(supabase, campaign.id, data.review_required)
+    await saveTimeline(supabase, campaign.id, data.enroll_days, data.work_days)
 
     // ── Taxa per influencer (nr. influenceri × preț) → trimite spre aprobare ──
     // Dacă soldul nu ajunge, campania rămâne salvată ca draft.
@@ -371,6 +376,7 @@ export async function saveDraftBarterCampaign(data: Partial<CreateBarterCampaign
       campaignId = inserted.id
     }
     await saveReviewRequired(supabase, campaignId, data.review_required)
+    await saveTimeline(supabase, campaignId, (data as any).enroll_days, (data as any).work_days)
 
     revalidatePath('/brand/campaigns')
     return { success: true, campaignId }

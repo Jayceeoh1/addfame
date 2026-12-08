@@ -1357,7 +1357,7 @@ export async function adminUpdateCampaign(
       'title', 'description', 'budget', 'budget_per_influencer',
       'max_influencers', 'current_influencers', 'deadline',
       'platforms', 'deliverables', 'countries', 'niches', 'status',
-      'campaign_type', 'offer_type', 'offer_name', 'offer_value',
+      'campaign_type', 'offer_type', 'offer_name', 'offer_value', 'work_days', 'enroll_days',
       'offer_description', 'offer_image_url', 'offer_image_urls', 'offer_count',
       'delivery_method', 'pickup_location_name', 'pickup_location_address',
       'reservation_required', 'auto_accept_influencers',
@@ -1391,10 +1391,15 @@ export async function adminUpdateCampaign(
       return { error: 'Nicio modificare validă de salvat.' }
     }
 
-    const { error } = await admin
+    let { error } = await admin
       .from('campaigns')
       .update({ ...safeData, updated_at: new Date().toISOString() })
       .eq('id', campaignId)
+    if (error && /work_days|enroll_days/i.test(error.message || '')) {
+      // SQL 77 nerulat încă: salvăm restul câmpurilor
+      delete safeData.work_days; delete safeData.enroll_days
+      ;({ error } = await admin.from('campaigns').update({ ...safeData, updated_at: new Date().toISOString() }).eq('id', campaignId))
+    }
 
     if (error) return { error: error.message }
 

@@ -1,4 +1,5 @@
 'use server'
+import { OPEN_COLLAB_STATUSES, shouldAutoComplete } from '@/lib/campaign-timeline'
 import { notifyNewCampaign } from '@/lib/telegram'
 
 import { emailCollaborationApproved, emailDeliverableSubmitted, emailPaymentReleased } from '@/lib/email'
@@ -509,26 +510,42 @@ export async function adminCompleteCampaign(campaignId: string) {
 // ─── Cron: închide automat campaniile expirate ───────────────────────────────
 // Apelat din /api/cron/expire-campaigns zilnic
 export async function expireOverdueCampaigns() {
+  // Închide campaniile: (1) la finalul campaniei = închiderea înscrierilor + zilele de realizare (SQL 77),
+  // (2) mai devreme, când toate locurile s-au ocupat sau s-au închis înscrierile și toți creatorii acceptați au terminat.
   try {
     const admin = createAdminClient()
-    const now = new Date().toISOString()
-
-    // Campanii ACTIVE sau PAUSED cu deadline trecut
-    const { data: expired } = await admin
+    let { data: camps, error } = await admin
       .from('campaigns')
-      .select('id, title, brand_id, escrow_amount')
+      .select('id, deadline, work_days, max_influencers')
       .in('status', ['ACTIVE', 'PAUSED'])
-      .lt('deadline', now)
+    if (error && /work_days/i.test(error.message || '')) {
+      // SQL 77 nerulat încă: păstrăm regula veche (închidere la sfârșitul înscrierilor)
+      ;({ data: camps } = await admin.from('campaigns').select('id, deadline, max_influencers')
+        .in('status', ['ACTIVE', 'PAUSED']).lt('deadline', new Date().toISOString()) as any)
+      let n = 0
+      for (const c of camps || []) if ((await completeCampaignInternal(c.id)).success) n++
+      return { success: true, expired: n, legacy: true }
+    }
+    if (!camps?.length) return { success: true, expired: 0 }
 
-    if (!expired?.length) return { success: true, expired: 0 }
-
-    let count = 0
-    for (const camp of expired) {
-      const result = await completeCampaignInternal(camp.id)
-      if (result.success) count++
+    const ids = camps.map((c: any) => c.id)
+    const { data: collabs } = await admin.from('collaborations')
+      .select('campaign_id, status').in('campaign_id', ids)
+    const counts: Record<string, { completed: number; open: number; accepted: number }> = {}
+    for (const k of collabs || []) {
+      const c = (counts[k.campaign_id] ||= { completed: 0, open: 0, accepted: 0 })
+      if (k.status === 'COMPLETED') { c.completed++; c.accepted++ }
+      else if (OPEN_COLLAB_STATUSES.includes(k.status)) { c.open++; c.accepted++ }
     }
 
-    return { success: true, expired: count }
+    let ended = 0, allDone = 0
+    for (const camp of camps) {
+      const why = shouldAutoComplete(camp as any, counts[camp.id] || { completed: 0, open: 0, accepted: 0 })
+      if (!why) continue
+      const r = await completeCampaignInternal(camp.id)
+      if (r.success) why === 'ended' ? ended++ : allDone++
+    }
+    return { success: true, expired: ended + allDone, ended, allDone }
   } catch (e: any) { return { error: e.message } }
 }
 

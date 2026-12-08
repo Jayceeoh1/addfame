@@ -1,6 +1,7 @@
 // @ts-nocheck
 'use client'
 import { campaignName } from '@/lib/campaign-name'
+import { campaignEnd } from '@/lib/campaign-timeline'
 import { useState } from 'react'
 import { Calendar, DollarSign, Edit2, Eye, MoreHorizontal, Pause, Play, RefreshCw, Save, TrendingUp, Users, X, EyeOff, Archive, Copy } from 'lucide-react'
 import { STATUS_CFG, fmt, fmtDate, daysLeft } from './types'
@@ -93,10 +94,10 @@ export function CampaignHero({ campaign, collabs, counts, editing, editForm, set
           { icon: DollarSign, label: campaign.campaign_type === 'BARTER' ? 'Valoare ofertă' : 'Buget total', color: 'text-green-600', bg: 'bg-green-50',
             value: editing ? null : campaign.campaign_type === 'BARTER' ? `${(campaign.offer_value || 0).toLocaleString('ro-RO')} RON` : fmt(campaign.budget),
             edit: <input type="number" className="field" value={editForm.budget ?? ''} onChange={e => setEditForm((p: any) => ({ ...p, budget: Number(e.target.value) }))} placeholder="Buget" /> },
-          { icon: Calendar, label: expired ? 'Expirat' : 'Deadline', color: expired ? 'text-red-500' : urgent ? 'text-orange-500' : 'text-gray-700', bg: expired ? 'bg-red-50' : urgent ? 'bg-orange-50' : 'bg-gray-50',
+          { icon: Calendar, label: expired ? 'Înscrieri închise' : 'Înscrieri până', color: expired ? 'text-red-500' : urgent ? 'text-orange-500' : 'text-gray-700', bg: expired ? 'bg-red-50' : urgent ? 'bg-orange-50' : 'bg-gray-50',
             value: editing ? null : fmtDate(campaign.deadline),
             edit: <input type="date" className="field" value={editForm.deadline?.slice(0, 10) ?? ''} onChange={e => setEditForm((p: any) => ({ ...p, deadline: e.target.value }))} />,
-            sub: !expired ? (days === 0 ? 'Ultima zi!' : `${days} ${days === 1 ? 'zi rămasă' : 'zile rămase'}`) : undefined, subColor: urgent ? 'text-orange-500' : 'text-gray-400' },
+            sub: (!expired ? (days === 0 ? 'Ultima zi de înscriere! ' : `${days} ${days === 1 ? 'zi rămasă' : 'zile rămase'} · `) : '') + (campaignEnd(campaign) ? `final campanie: ${fmtDate(campaignEnd(campaign)!.toISOString())}` : ''), subColor: urgent ? 'text-orange-500' : 'text-gray-400' },
           { icon: Users, label: 'Aplicanți', color: 'text-purple-600', bg: 'bg-purple-50', value: `${collabs.length}`, edit: null },
           { icon: TrendingUp, label: 'Activi', color: 'text-blue-600', bg: 'bg-blue-50', value: `${counts.active}`, edit: null },
         ].map((s, i) => (

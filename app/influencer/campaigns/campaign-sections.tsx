@@ -3,6 +3,7 @@
 // Secțiuni comune pentru vizualizarea unei campanii de către influencer
 // (folosite de foaia de detalii din /influencer/campaigns și de /influencer/campaigns/[id]).
 import { campaignName } from '@/lib/campaign-name'
+import { campaignEnd } from '@/lib/campaign-timeline'
 import React from 'react'
 import { Copy, ExternalLink, FileText, Ban, Truck, MapPin, CalendarCheck, Check } from 'lucide-react'
 import { InstagramIcon, TikTokIcon, YoutubeIcon, TwitterXIcon, LinkedInIcon } from '@/components/shared/platform-icons'
@@ -158,7 +159,7 @@ export function CampaignStats({ c, collabAmount }: { c: any; collabAmount?: numb
       </div>
       <div className="cp-stat" style={{ gridColumn: '1 / -1', borderTop: '1px solid #eeecf7', paddingTop: 10, marginTop: 4 }}>
         <span className="iu-xs" style={{ color: '#5b2fd0', fontWeight: 700 }}>
-          Atenție: data de mai sus e doar pentru înscriere. {c.delivery_method === 'digital' ? 'Încarci materialul în 3 zile de la acceptare și postezi după ce îți comunică echipa AddFame.ro' : <>Postezi în {c.post_deadline_days || '3–5'} zile {barter ? 'de la primirea produsului' : 'după ce ești acceptat'}</>}, nu până la această dată.
+          Atenție: data de mai sus e doar pentru înscriere.{has && campaignEnd(c) ? ` Campania se încheie pe ${fmtDate(campaignEnd(c)!.toISOString())}.` : ''} {c.delivery_method === 'digital' ? 'Încarci materialul în 3 zile de la acceptare și postezi după ce îți comunică echipa AddFame.ro' : <>Postezi în {c.post_deadline_days || '3–5'} zile {barter ? 'de la primirea produsului' : 'după ce ești acceptat'}</>}, nu până la această dată.
         </span>
       </div>
     </div>

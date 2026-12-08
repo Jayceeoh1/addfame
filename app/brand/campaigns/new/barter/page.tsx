@@ -107,7 +107,8 @@ interface WizardData {
   // Coordonate GPS locație pickup
   pickup_lat?: number
   pickup_lon?: number
-  duration_days?: number
+  duration_days?: number   // total = înscrieri + realizare
+  enroll_days?: number
   deadline?: string
 }
 
@@ -746,6 +747,9 @@ function BarterCampaignWizardContent() {
         reservation_required: c.reservation_required ?? prev.reservation_required,
         auto_accept_influencers: c.auto_accept_influencers ?? prev.auto_accept_influencers,
         review_required: typeof c.review_required === 'boolean' ? c.review_required : prev.review_required,
+        enroll_days: c.enroll_days || prev.enroll_days,
+        duration_days: c.enroll_days && c.work_days ? c.enroll_days + c.work_days : prev.duration_days,
+        deadline: c.enroll_days ? new Date(Date.now() + c.enroll_days * 86400000).toISOString().split('T')[0] : prev.deadline,
         story_include_instagram: c.story_include_instagram ?? prev.story_include_instagram,
         story_include_atmosphere: c.story_include_atmosphere ?? prev.story_include_atmosphere,
         story_include_product: c.story_include_product ?? prev.story_include_product,
@@ -858,6 +862,12 @@ function BarterCampaignWizardContent() {
   const [locationsLoaded, setLocationsLoaded] = useState(false)
 
   const set = (partial: Partial<WizardData>) => setData(prev => ({ ...prev, ...partial }))
+  // Înscrieri + durată totală → deadline (închiderea înscrierilor, recalculat la aprobare)
+  const setTimeline = (enroll?: number, total?: number) => {
+    const e = enroll && enroll > 0 ? Math.min(enroll, 60) : undefined
+    const t = total && total > 0 ? Math.min(total, 365) : undefined
+    set({ enroll_days: e, duration_days: t, deadline: e ? new Date(Date.now() + e * 86400000).toISOString().split('T')[0] : '' })
+  }
 
   // Load brand location for pickup step
   const loadBrandLocations = useCallback(async () => {
@@ -894,6 +904,7 @@ function BarterCampaignWizardContent() {
     switch (step) {
       case 0: return data.offer_type !== null
       case 1: return data.campaign_title.trim().length > 0 && data.offer_name.trim().length > 0 && parseFloat(data.offer_value) > 0 && !!data.deadline
+        && !!data.enroll_days && !!data.duration_days && data.duration_days > data.enroll_days
       case 2: return data.offer_count >= 1
       case 3: return data.delivery_method !== null &&
         (data.delivery_method === 'delivery' || data.delivery_method === 'digital' || data.pickup_location_name.length > 0)
@@ -940,6 +951,9 @@ function BarterCampaignWizardContent() {
         story_instructions: data.story_instructions,
         auto_accept_influencers: data.auto_accept_influencers,
         review_required: data.review_required,
+        deadline: data.deadline || undefined,
+        enroll_days: data.enroll_days,
+        work_days: data.enroll_days && data.duration_days ? data.duration_days - data.enroll_days : undefined,
         tasks_stories_count: data.tasks_stories_count,
         tasks_include_post: data.tasks_include_post,
         tasks_ig_reel: data.tasks_ig_reel,
@@ -1025,6 +1039,9 @@ function BarterCampaignWizardContent() {
         story_instructions: data.story_instructions,
         auto_accept_influencers: data.auto_accept_influencers,
         review_required: data.review_required,
+        deadline: data.deadline || undefined,
+        enroll_days: data.enroll_days,
+        work_days: data.enroll_days && data.duration_days ? data.duration_days - data.enroll_days : undefined,
         tasks_stories_count: data.tasks_stories_count,
         tasks_include_post: data.tasks_include_post,
         tasks_ig_reel: data.tasks_ig_reel,
@@ -1263,48 +1280,47 @@ function BarterCampaignWizardContent() {
               </div>
             </div>
 
-            {/* Durata campaniei */}
+            {/* Înscrieri + durata campaniei (SQL 77) */}
             <div className="bz-f">
-              <p className="bz-lbl" style={{ margin: 0 }}>Durata campaniei *</p>
-              <p className="bz-hint">Câte zile rulează campania de la aprobare</p>
+              <p className="bz-lbl" style={{ margin: 0 }}>Câte zile au influencerii să se înscrie? *</p>
+              <p className="bz-hint">Se numără de la aprobarea campaniei. Echipa AddFame le poate prelungi.</p>
               <div className="bz-adorn">
-                <input
-                  type="number"
-                  min="7"
-                  max="365"
-                  placeholder="ex. 30"
-                  value={data.duration_days || ''}
-                  onChange={e => {
-                    const days = parseInt(e.target.value)
-                    if (days > 0) {
-                      const deadline = new Date(Date.now() + days * 86400000).toISOString().split('T')[0]
-                      set({ duration_days: days, deadline })
-                    } else {
-                      set({ duration_days: undefined, deadline: '' })
-                    }
-                  }}
-                  className="bz-input pr"
-                />
+                <input type="number" min="1" max="60" placeholder="ex. 3"
+                  value={data.enroll_days || ''}
+                  onChange={e => setTimeline(parseInt(e.target.value) || undefined, data.duration_days)}
+                  className="bz-input pr" />
                 <span className="r">zile</span>
               </div>
-              {/* Sugestii rapide */}
               <div className="bz-chips">
-                {[14, 30, 60, 90].map(d => (
-                  <button key={d} type="button"
-                    onClick={() => {
-                      const deadline = new Date(Date.now() + d * 86400000).toISOString().split('T')[0]
-                      set({ duration_days: d, deadline })
-                    }}
-                    className={`bz-chipb${data.duration_days === d ? ' on' : ''}`}>
-                    {d} zile
-                  </button>
+                {[3, 5, 7, 14].map(d => (
+                  <button key={d} type="button" onClick={() => setTimeline(d, data.duration_days)}
+                    className={`bz-chipb${data.enroll_days === d ? ' on' : ''}`}>{d} zile</button>
                 ))}
               </div>
-              {data.deadline && (
+            </div>
+            <div className="bz-f">
+              <p className="bz-lbl" style={{ margin: 0 }}>Cât durează campania în total? *</p>
+              <p className="bz-hint">Include zilele de înscriere. După înscrieri, restul zilelor sunt pentru livrare, realizare și postare. Dacă toți influencerii termină mai devreme, campania se finalizează mai devreme.</p>
+              <div className="bz-adorn">
+                <input type="number" min="2" max="365" placeholder="ex. 15"
+                  value={data.duration_days || ''}
+                  onChange={e => setTimeline(data.enroll_days, parseInt(e.target.value) || undefined)}
+                  className="bz-input pr" />
+                <span className="r">zile</span>
+              </div>
+              <div className="bz-chips">
+                {[15, 21, 30, 45].map(d => (
+                  <button key={d} type="button" onClick={() => setTimeline(data.enroll_days, d)}
+                    className={`bz-chipb${data.duration_days === d ? ' on' : ''}`}>{d} zile</button>
+                ))}
+              </div>
+              {data.enroll_days && data.duration_days && (data.duration_days <= data.enroll_days ? (
+                <p className="bz-hint" style={{ color: '#b42318', fontWeight: 700 }}>Durata totală trebuie să fie mai mare decât zilele de înscriere.</p>
+              ) : (
                 <p className="bz-hint" style={{ color: '#14532d', fontWeight: 700 }}>
-                  ✓ Campania se încheie pe {new Date(data.deadline).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  ✓ {data.enroll_days} zile de înscriere + {data.duration_days - data.enroll_days} zile de realizare = {data.duration_days} zile
                 </p>
-              )}
+              ))}
             </div>
           </Section>
         )}
@@ -1828,7 +1844,8 @@ function BarterCampaignWizardContent() {
               <ReviewField label="Valoare" value={`${data.offer_value} RON`} />
               <ReviewField label="Nr. influenceri" value={String(data.offer_count)} />
               <ReviewField label="Rezervare" value={data.reservation_required ? 'Necesară' : 'Nu e necesară'} />
-              <ReviewField label="Durata campaniei" value={data.duration_days ? `${data.duration_days} zile (până pe ${new Date(data.deadline).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })})` : 'Nesetată'} />
+              <ReviewField label="Înscrieri" value={data.enroll_days ? `${data.enroll_days} zile de la aprobare` : 'Nesetat'} />
+              <ReviewField label="Durata campaniei" value={data.duration_days && data.enroll_days ? `${data.duration_days} zile în total (${data.duration_days - data.enroll_days} zile de realizare după înscrieri)` : 'Nesetată'} />
             </div>
 
             <div className="bz-rv">
@@ -1931,7 +1948,8 @@ function BarterCampaignWizardContent() {
             <ReviewField label="Valoare" value={parseFloat(data.offer_value) > 0 ? `${data.offer_value} RON` : '—'} />
             <ReviewField label="Locuri (influenceri)" value={String(data.offer_count)} />
             <ReviewField label="Livrare" value={data.delivery_method ? (data.delivery_method === 'pickup' ? 'Ridicare' : data.delivery_method === 'digital' ? 'Produs digital' : 'La domiciliu') : '—'} />
-            <ReviewField label="Durată" value={data.duration_days ? `${data.duration_days} zile` : '—'} />
+            <ReviewField label="Înscrieri" value={data.enroll_days ? `${data.enroll_days} zile` : '—'} />
+            <ReviewField label="Durată totală" value={data.duration_days ? `${data.duration_days} zile` : '—'} />
             <ReviewField label="Platforme" value={activePlatforms.length ? activePlatforms.join(', ') : '—'} />
             <div className="bz-sum-fee">
               <div>

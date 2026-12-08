@@ -2,6 +2,7 @@
 // @ts-nocheck
 import CampaignPromoAdmin from '@/components/admin/CampaignPromoAdmin'
 import { campaignName } from '@/lib/campaign-name'
+import { campaignEnd, DEFAULT_WORK_DAYS } from '@/lib/campaign-timeline'
 import EventApplicationsPanel from '@/components/events/EventApplicationsPanel'
 import CampaignInvoicePanel from '@/components/admin/CampaignInvoicePanel'
 import BriefsPanel from '@/components/campaigns/BriefsPanel'
@@ -1131,6 +1132,7 @@ export default function AdminCampaigns() {
       budget: selectedCampaign.budget || 0,
       max_influencers: selectedCampaign.max_influencers || 0,
       deadline: selectedCampaign.deadline ? selectedCampaign.deadline.split('T')[0] : '',
+      work_days: selectedCampaign.work_days ?? null,
       platforms: selectedCampaign.platforms || [],
 
       // Ofertă
@@ -3251,9 +3253,18 @@ export default function AdminCampaigns() {
                       className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm outline-none focus:border-indigo-400 font-bold" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-gray-500 mb-1.5 block">Deadline</label>
+                    <label className="text-xs font-bold text-gray-500 mb-1.5 block">Înscrieri până la (prelungești de aici)</label>
                     <input type="date" value={editForm.deadline} onChange={e => setEditForm((p: any) => ({ ...p, deadline: e.target.value }))}
                       className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm outline-none focus:border-indigo-400 font-bold" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-gray-500 mb-1.5 block">Zile de realizare după înscrieri</label>
+                    <input type="number" min="1" max="365" value={editForm.work_days ?? ''} placeholder={`${DEFAULT_WORK_DAYS} (implicit)`}
+                      onChange={e => setEditForm((p: any) => ({ ...p, work_days: parseInt(e.target.value) > 0 ? parseInt(e.target.value) : null }))}
+                      className="w-full px-3 py-2.5 border-2 border-gray-200 rounded-xl text-sm outline-none focus:border-indigo-400 font-bold" />
+                    {editForm.deadline && campaignEnd(editForm) && (
+                      <p className="text-xs text-gray-500 mt-1">Final campanie: <b>{campaignEnd(editForm)!.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Se închide și mai devreme, dacă toți creatorii acceptați termină.</p>
+                    )}
                   </div>
                 </div>
               </div>
