@@ -74,7 +74,13 @@ export function v6BrandLine(c: CesiuneV6Data): string {
 }
 
 /** Articolele 1–8. */
-export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean } = {}): V6Article[] {
+/**
+ * Articolele 1–8.
+ *   v6: platformele din campanie + remunerația completată din campanie (produs/valoare).
+ *   v7: Ads pe orice platformă aleasă de Beneficiar; fără rândurile cu remunerația convenită și valoarea ei.
+ */
+export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version?: number | null } = {}): V6Article[] {
+  const v7 = (opts.version ?? 7) >= 7
   const months = v6Months(c)
   const territory = t(c.ads_territory) || 'României'
   const campaign = t(c.campaign_title) || 'stabilite prin AddFame.ro'
@@ -93,7 +99,9 @@ export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean } = {}):
     ] },
     { title: 'Art. 3. Durata, teritoriul și modalitățile de utilizare', body: [
       `Beneficiarul dobândește dreptul de utilizare organică și în campanii de publicitate plătită (Ads) pentru o perioadă de ${months} luni de la prima publicare a fiecărui material, pe teritoriul ${territory}.`,
-      `Platforme autorizate: ${platforms}.`,
+      v7
+        ? 'Platforme autorizate: orice platformă online și de publicitate aleasă de Beneficiar.'
+        : `Platforme autorizate: ${platforms}.`,
       'Beneficiarul poate utiliza materialele fără limitarea numărului de reclame, afișări, variante publicitare sau a bugetului investit, fără plata unei remunerații suplimentare, în limitele contractului și ale legislației aplicabile.',
       'Materialele pot fi puse la dispoziția agențiilor și colaboratorilor Beneficiarului, exclusiv în scopul promovării acestuia.',
       'Prelungirea perioadei de utilizare necesită acordul scris al părților.',
@@ -116,8 +124,7 @@ export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean } = {}):
     ] },
     { title: 'Art. 5. Remunerația Autorului', body: [
       'Remunerația aferentă realizării materialelor și cesiunii drepturilor patrimoniale constă în produsul, serviciul, voucherul și/sau suma stabilită în cadrul campaniei acceptate prin AddFame.ro.',
-      `Remunerație convenită: ${r.agreed}.`,
-      `Valoarea remunerației: ${r.value}.`,
+      ...(v7 ? [] : [`Remunerație convenită: ${r.agreed}.`, `Valoarea remunerației: ${r.value}.`]),
       'Aceasta acoperă realizarea materialelor și drepturile de utilizare prevăzute în prezentul contract, sub rezerva drepturilor imperative prevăzute de lege.',
       'Primirea remunerației în natură va fi confirmată după recepționarea efectivă.',
     ] },

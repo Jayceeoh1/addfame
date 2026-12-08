@@ -264,7 +264,7 @@ ${campaignBlock}
 
 /** PDF-ul (HTML de printat) pentru contractele v6. */
 function v6Html(c: any, o: { nr: string; createdDate: string; signedDate: string; redacted: boolean }): string {
-  const arts = v6Articles(c, { redacted: o.redacted }).map(a => `
+  const arts = v6Articles(c, { redacted: o.redacted, version: c.clauses_version }).map(a => `
 <div class="article">
   <h4>${esc(a.title)}</h4>
   ${a.body.map(b => typeof b === 'string' ? `<p>${esc(b)}</p>` : `<ul>${b.bullets.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('\n  ')}

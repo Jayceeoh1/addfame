@@ -242,7 +242,7 @@ export default function ContractCesiunePage() {
                   <p className="text-sm text-gray-400">Nr. {contract.contract_number || '—'} / {today}</p>
                 </div>
                 <div className="space-y-5 text-sm text-gray-700 leading-relaxed">
-                  {v6Articles(v6Live).map(a => (
+                  {v6Articles(v6Live, { version }).map(a => (
                     <div key={a.title}>
                       <h4 className="font-black text-gray-900 mb-2">{a.title}</h4>
                       <div className="space-y-2">

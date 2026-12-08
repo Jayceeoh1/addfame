@@ -12,7 +12,7 @@ const text = (cc: any, o?: any) => v6Articles(cc, o).flatMap(a => [a.title, ...a
 
 describe('contract cesiune v6', () => {
   it('brandul e beneficiarul, AddFame intermediar', () => {
-    const t = text(c)
+    const t = text(c, { version: 6 })
     expect(t).toContain('Beneficiar – Cesionar: MAGAZIN CADOURI PERFECTE S.R.L., cu sediul în Strada Fagului nr. 27, Săcele, județul Brașov, CUI RO45746940, reprezentată prin Alina Iorga')
     expect(t).toContain('ADD FAME DIGITAL S.R.L., în calitate de intermediar')
     expect(t).toContain('12 luni de la prima publicare a fiecărui material, pe teritoriul României')
@@ -26,6 +26,11 @@ describe('contract cesiune v6', () => {
     expect(text(c)).toContain('CNP 2990101123456')
   })
   it('valori lipsă nu sunt inventate', () => {
+    expect(text(c)).toContain('Platforme autorizate: orice platformă online și de publicitate aleasă de Beneficiar.')
+    expect(text(c)).not.toContain('Remunerație convenită')
+    expect(text(c)).not.toContain('Valoarea remunerației')
+    expect(text({ ...c, product_value_lei: 150 })).not.toContain('150 lei')
+    expect(text(c)).toContain('Art. 5. Remunerația Autorului')
     expect(v6Remuneration({}).value).toBe('conform ofertei campaniei acceptate prin AddFame.ro')
     expect(v6Remuneration({ product_value_lei: 250 }).value).toBe('250 lei')
     expect(text({ ...c, brand_representative: null })).toContain('reprezentată prin reprezentantul său legal')
@@ -33,7 +38,7 @@ describe('contract cesiune v6', () => {
   it('v6 doar cu brand; drepturile expiră complet după perioadă', () => {
     expect(usesV6({ brand_name: '' })).toBe(false)
     expect(signingVersionFor({ brand_name: '' })).toBe(5)
-    expect(signingVersionFor({ brand_name: 'X' })).toBe(6)
+    expect(signingVersionFor({ brand_name: 'X' })).toBe(7)
     const r = rightsFor({ signed_at: '2026-01-01T00:00:00Z', clauses_version: 6, ads_months: 12 }, new Date('2027-02-01'))
     expect(r.state).toBe('expired')
     expect(r.organicUntil).toBe(r.adsUntil)
