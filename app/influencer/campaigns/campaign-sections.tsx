@@ -4,6 +4,7 @@
 // (folosite de foaia de detalii din /influencer/campaigns și de /influencer/campaigns/[id]).
 import { campaignName } from '@/lib/campaign-name'
 import { campaignEnd } from '@/lib/campaign-timeline'
+import { AUTO_CONTRACT_IN_CAMPAIGN } from '@/lib/cesiune-clauses'
 import React from 'react'
 import { Copy, ExternalLink, FileText, Ban, Truck, MapPin, CalendarCheck, Check } from 'lucide-react'
 import { InstagramIcon, TikTokIcon, YoutubeIcon, TwitterXIcon, LinkedInIcon } from '@/components/shared/platform-icons'
@@ -212,7 +213,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
   // Produs digital (voucher): fluxul stabilit de AddFame, voucherul vine la final.
   const digitalSteps = [
     { title: 'Aplici la campanie', sub: 'Trimite aplicația ta' },
-    c.ads_contract !== false && { title: 'Semnezi contractul de cesiune', sub: 'Dacă ești acceptat în campanie' },
+    AUTO_CONTRACT_IN_CAMPAIGN && c.ads_contract !== false && { title: 'Semnezi contractul de cesiune', sub: 'Dacă ești acceptat în campanie' },
     c.review_required !== false && { title: 'Încarci materialul pentru verificare', sub: 'În următoarele 3 zile' },
     { title: 'Postezi materialul', sub: 'După ce îți comunică echipa AddFame.ro' },
     { title: 'Finalizezi campania în aplicație', sub: 'Trimiți dovada: link postare + screenshot' },
@@ -220,7 +221,7 @@ export function CampaignSections({ c, onCopy }: { c: any; onCopy?: (text: string
   ].filter(Boolean) as any[]
   const finishSteps = digital ? digitalSteps : [
     { title: 'Aplică la campanie', sub: needsAddress ? 'Completează adresa de livrare' : 'Trimite aplicația ta' },
-    c.ads_contract === true && { title: 'Semnezi contractul de cesiune', sub: `După acceptare: materialul rulează ca reclamă în România, ${c.ads_months || 12} luni, și poate fi adaptat` },
+    AUTO_CONTRACT_IN_CAMPAIGN && c.ads_contract === true && { title: 'Semnezi contractul de cesiune', sub: `După acceptare: materialul rulează ca reclamă în România, ${c.ads_months || 12} luni, și poate fi adaptat` },
     barter && delivery && { title: 'Primești produsul acasă', sub: 'Bifează în AddFame că l-ai primit' },
     digital && { title: 'Primești voucherul în platformă', sub: 'Fără colet și fără deplasare' },
     barter && !delivery && !digital && { title: 'Ridică de la locație', sub: c.pickup_location_name ? `Locație: ${c.pickup_location_name}` : 'Conform detaliilor brandului' },

@@ -78,9 +78,11 @@ export function v6BrandLine(c: CesiuneV6Data): string {
  * Articolele 1–8.
  *   v6: platformele din campanie + remunerația completată din campanie (produs/valoare).
  *   v7: Ads pe orice platformă aleasă de Beneficiar; fără rândurile cu remunerația convenită și valoarea ei.
+ *   v8: ca v7, iar Art. 5 are o singură frază: „Remunerația constă în primirea produsului sau a serviciului respectiv.”
  */
 export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version?: number | null } = {}): V6Article[] {
-  const v7 = (opts.version ?? 7) >= 7
+  const v7 = (opts.version ?? 8) >= 7
+  const v8 = (opts.version ?? 8) >= 8
   const months = v6Months(c)
   const territory = t(c.ads_territory) || 'României'
   const campaign = t(c.campaign_title) || 'stabilite prin AddFame.ro'
@@ -122,12 +124,14 @@ export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version
       'Toate modificările sunt permise cu condiția să nu schimbe înțelesul mesajului original, să nu atribuie Autorului afirmații pe care acesta nu le-a făcut și să nu aducă atingere imaginii, demnității, reputației sau drepturilor sale morale.',
       'Adaptările efectuate în aceste limite nu presupun o remunerație suplimentară.',
     ] },
-    { title: 'Art. 5. Remunerația Autorului', body: [
+    { title: 'Art. 5. Remunerația Autorului', body: v8
+      ? ['Remunerația constă în primirea produsului sau a serviciului respectiv.']
+      : [
       'Remunerația aferentă realizării materialelor și cesiunii drepturilor patrimoniale constă în produsul, serviciul, voucherul și/sau suma stabilită în cadrul campaniei acceptate prin AddFame.ro.',
-      ...(v7 ? [] : [`Remunerație convenită: ${r.agreed}.`, `Valoarea remunerației: ${r.value}.`]),
-      'Aceasta acoperă realizarea materialelor și drepturile de utilizare prevăzute în prezentul contract, sub rezerva drepturilor imperative prevăzute de lege.',
-      'Primirea remunerației în natură va fi confirmată după recepționarea efectivă.',
-    ] },
+        ...(v7 ? [] : [`Remunerație convenită: ${r.agreed}.`, `Valoarea remunerației: ${r.value}.`]),
+        'Aceasta acoperă realizarea materialelor și drepturile de utilizare prevăzute în prezentul contract, sub rezerva drepturilor imperative prevăzute de lege.',
+        'Primirea remunerației în natură va fi confirmată după recepționarea efectivă.',
+      ] },
     { title: 'Art. 6. Garanțiile Autorului', body: [
       'Autorul garantează originalitatea materialelor și faptul că deține drepturile necesare pentru cesiunea acestora.',
       'Autorul se obligă să respecte brief-ul campaniei, termenele de livrare și legislația privind comunicările comerciale.',

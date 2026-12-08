@@ -1,4 +1,5 @@
 'use client'
+import { AUTO_CONTRACT_IN_CAMPAIGN } from '@/lib/cesiune-clauses'
 import InstagramPosts from '@/components/influencer/InstagramPosts'
 import { campaignName } from '@/lib/campaign-name'
 // @ts-nocheck
@@ -908,7 +909,7 @@ export default function CollaborationsPage() {
           const pc = await fetch('/api/influencer/pending-contracts').then(r => r.json())
           for (const k of pc?.contracts || []) if (k?.campaign_id && k?.token && !toSign[k.campaign_id]) toSign[k.campaign_id] = k.token
         } catch { /* fără contracte în așteptare */ }
-        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null, review_required: rr[c.campaign_id] ?? null, contract_token: c.status === 'ACTIVE' ? (toSign[c.campaign_id] || null) : null })))
+        setCollabs((data as Collaboration[]).map(c => ({ ...c, draft_status: st[c.id] || null, review_required: rr[c.campaign_id] ?? null, contract_token: AUTO_CONTRACT_IN_CAMPAIGN && c.status === 'ACTIVE' ? (toSign[c.campaign_id] || null) : null })))
       }
     } catch (e) { console.error(e) }
     finally { setLoading(false) }

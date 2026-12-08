@@ -3,6 +3,7 @@
 import CampaignPromoAdmin from '@/components/admin/CampaignPromoAdmin'
 import { campaignName } from '@/lib/campaign-name'
 import { campaignEnd, DEFAULT_WORK_DAYS } from '@/lib/campaign-timeline'
+import { AUTO_CONTRACT_IN_CAMPAIGN } from '@/lib/cesiune-clauses'
 import EventApplicationsPanel from '@/components/events/EventApplicationsPanel'
 import CampaignInvoicePanel from '@/components/admin/CampaignInvoicePanel'
 import BriefsPanel from '@/components/campaigns/BriefsPanel'
@@ -3411,7 +3412,7 @@ export default function AdminCampaigns() {
               </div>
 
               {/* Contract de cesiune pentru reclame, generat automat la acceptare (SQL 75) */}
-              {editForm.ads_contract !== undefined && (
+              {AUTO_CONTRACT_IN_CAMPAIGN && editForm.ads_contract !== undefined && (
                 <div>
                   <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Contract pentru reclame</p>
                   <label className="flex items-start gap-3 p-3 border-2 border-gray-100 rounded-xl cursor-pointer hover:border-indigo-200">

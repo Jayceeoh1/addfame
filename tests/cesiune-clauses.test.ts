@@ -21,7 +21,7 @@ describe('contract cesiune v2 — drepturi definitive, ads 6 luni', () => {
     expect(art7Clauses({})[2]).toContain('brandul partener al campaniei')
   })
   it('etichete pe versiuni', () => {
-    expect(CESIUNE_CLAUSES_VERSION).toBe(7)
+    expect(CESIUNE_CLAUSES_VERSION).toBe(8)
     expect(cesiuneLabel(3)).toBe('Cesiune definitivă · ads 6 luni')
     expect(cesiuneLabel(1)).toBe('Cesiune 6 luni')
     expect(cesiuneLabel(2)).toBe('Cesiune definitivă · ads 6 luni')

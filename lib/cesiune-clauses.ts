@@ -8,12 +8,19 @@
 //   v5 — ca v4; la contractele generate automat la acceptarea în campanie (ads_months setat):
 //        reclame plătite pe durata campaniei (de ex. 12 luni), pe teritoriul României, și acord pentru modificarea
 //        Înregistrării sub orice formă, cu respectarea drepturilor morale. Remunerația poate fi și onorariul colaborării.
+//   v8 — ca v7, Art. 5 doar: „Remunerația constă în primirea produsului sau a serviciului respectiv.”
 //   v7 — ca v6, dar Ads pe orice platformă aleasă de brand și fără valoarea/remunerația completată din campanie.
 //   v6 — modelul nou (lib/cesiune-v6.ts): Beneficiar este brandul, AddFame doar intermediar; utilizare organică și ads
 //        pe durata campaniei (de ex. 12 luni) de la prima publicare, pe teritoriul României; drept de modificare detaliat.
 
 /** Versiunea curentă a textului (cea arătată la semnare). */
-export const CESIUNE_CLAUSES_VERSION = 7
+export const CESIUNE_CLAUSES_VERSION = 8
+
+/**
+ * Contract de cesiune generat automat la acceptarea în campanie (SQL 75) — OPRIT (SQL 78).
+ * Contractele se trimit acum doar din admin; campania nu mai cere și nu mai blochează nimic pentru semnare.
+ */
+export const AUTO_CONTRACT_IN_CAMPAIGN = false
 
 /** Versiunea arătată la semnare pentru un contract anume: v6 cere un brand (beneficiarul), altfel v5. */
 export const signingVersionFor = (c: { brand_name?: string | null }) =>
