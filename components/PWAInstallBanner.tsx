@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { X, Share, MoreVertical, Plus, Download } from 'lucide-react'
+import { isNativeApp } from '@/lib/native-app'
+import { APP_STORE_URL } from '@/lib/app-links'
 
 export default function PWAInstallModal() {
   const [show, setShow] = useState(false)
@@ -10,6 +12,9 @@ export default function PWAInstallModal() {
   const [installed, setInstalled] = useState(false)
 
   useEffect(() => {
+    // În aplicația nativă (App Store) nu are sens să cerem instalarea
+    if (isNativeApp()) return
+
     // Check if already installed or dismissed
     try {
       if (localStorage.getItem('pwa_installed') === '1') return
@@ -107,7 +112,7 @@ export default function PWAInstallModal() {
           </div>
 
           <h2 className="text-white font-black text-xl leading-tight">
-            Instalează aplicația! 🚀
+            {device === 'ios' ? 'AddFame e în App Store! 🚀' : 'Instalează aplicația! 🚀'}
           </h2>
           <p className="text-white/80 text-sm mt-1">
             Acces rapid, notificări instant, experiență nativă
@@ -125,7 +130,11 @@ export default function PWAInstallModal() {
           ) : device === 'android' ? (
             <AndroidSteps step={step} onInstall={installAndroid} hasBrowserPrompt={!!deferredPrompt} />
           ) : (
-            <IOSSteps step={step} setStep={setStep} totalSteps={totalSteps} />
+            <div className="text-center">
+              <div className="text-5xl mb-3">📲</div>
+              <p className="font-black text-gray-900 mb-2">Descarcă aplicația oficială</p>
+              <p className="text-sm text-gray-500">Gratuită, cu notificări instant pentru campanii și colaborări.</p>
+            </div>
           )}
 
           {!installed && (
@@ -142,19 +151,13 @@ export default function PWAInstallModal() {
                   Instalează
                 </button>
               )}
-              {device === 'ios' && step < totalSteps && (
-                <button onClick={() => setStep(s => s + 1)}
-                  className="flex-1 py-3 rounded-2xl text-sm font-black text-white transition"
+              {device === 'ios' && (
+                <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}
+                  className="flex-1 py-3 rounded-2xl text-sm font-black text-white transition flex items-center justify-center gap-2"
                   style={{ background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)' }}>
-                  Următorul pas →
-                </button>
-              )}
-              {device === 'ios' && step === totalSteps && (
-                <button onClick={dismiss}
-                  className="flex-1 py-3 rounded-2xl text-sm font-black text-white transition"
-                  style={{ background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)' }}>
-                  Gata! ✓
-                </button>
+                  <Download className="w-4 h-4" />
+                  Descarcă
+                </a>
               )}
             </div>
           )}

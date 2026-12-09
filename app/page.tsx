@@ -8,6 +8,7 @@ import { ArrowRight, Check, Star } from 'lucide-react'
 import { fontVars } from '@/lib/fonts'
 import HeroCampaignCard from '@/components/home/HeroCampaignCard'
 import { SiteHeader, SiteFooter, SITE_CSS } from '@/components/site/SiteShell'
+import AppStoreBadge from '@/components/shared/AppStoreBadge'
 
 // ─── Tipuri pentru datele publice ────────────────────────────────────────────
 type Clip = {
@@ -207,6 +208,7 @@ export default function HomePage() {
             <span><Check size={16} strokeWidth={2.6} /> Înregistrare gratuită</span>
             <span><Check size={16} strokeWidth={2.6} /> Tu alegi fiecare creator</span>
           </div>
+          <AppStoreBadge />
         </div>
 
         <HeroCampaignCard />

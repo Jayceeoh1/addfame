@@ -5,6 +5,7 @@
 import Link from 'next/link'
 import React from 'react'
 import { fontVars } from '@/lib/fonts'
+import AppStoreBadge from '@/components/shared/AppStoreBadge'
 
 const NAV = [
   ['Cum funcționează', '/cum-functioneaza'],
@@ -74,6 +75,7 @@ export function SiteFooter() {
               <a href="https://www.tiktok.com/@addfame" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Icon d="M16 3c.4 2.4 2 4 4.5 4.2M16 3v12a4 4 0 11-4-4" /></a>
               <a href="https://www.youtube.com/@addfame" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Icon d="M22 8.5s-.2-1.7-.9-2.4c-.8-.9-1.8-.9-2.2-1C15.8 5 12 5 12 5s-3.8 0-6.9.1c-.4.1-1.4.1-2.2 1C2.2 6.8 2 8.5 2 8.5S1.8 10.4 1.8 12.3v1.4c0 1.9.2 3.8.2 3.8s.2 1.7.9 2.4c.8.9 1.9.9 2.4 1 1.7.2 7 .2 7 .2s3.8 0 6.9-.2c.4-.1 1.4-.1 2.2-1 .7-.7.9-2.4.9-2.4s.2-1.9.2-3.8v-1.4c0-1.9-.2-3.8-.2-3.8zM10 15V9l5 3-5 3z" /></a>
             </div>
+            <AppStoreBadge size="sm" className="af-footer-store" />
           </div>
           {cols.map(col => (
             <div key={col.title}>
@@ -274,6 +276,7 @@ textarea.sp-input{min-height:130px;resize:vertical}
 .af-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:32px;margin-bottom:40px}
 .af-footer-about{font-size:14px;color:var(--soft);max-width:260px;margin:14px 0 16px}
 .af-socials{display:flex;gap:10px}
+.af-footer-store{margin-top:18px}
 .af-socials a{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .af-socials a:hover{color:#7040f0;border-color:#cfc4ff}
 .af-footer-links{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:10px}
