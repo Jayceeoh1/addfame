@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getMyMembership } from '@/app/actions/academy-member'
 import { logAcademyEvent } from '@/app/actions/academy-funnel'
 import LaunchCountdown from '@/components/academy/LaunchCountdown'
+import { useIsNativeApp } from '@/lib/native-app'
 import { ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
 import { loadStripe } from '@stripe/stripe-js'
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js'
@@ -31,6 +32,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('ro-RO', { day
 
 export default function AcademyMembership({ compact = false }: { compact?: boolean }) {
   const [st, setSt] = useState<any>(null)
+  const nativeApp = useIsNativeApp()
   const [accept, setAccept] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -112,6 +114,8 @@ export default function AcademyMembership({ compact = false }: { compact?: boole
 
   if (!st) return null
   if (st.error) return <div className="am-card"><style>{CSS}</style><p className="am-muted">{st.error}</p></div>
+  // În aplicația nativă nu afișăm oferta și nici plata (Apple: conținut digital doar prin In-App Purchase).
+  if (nativeApp && !st.active) return <div className="am-card"><style>{CSS}</style><p className="am-muted">Academy Member nu este disponibil în aplicație.</p></div>
 
   if (st.active) {
     return (

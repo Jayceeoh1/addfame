@@ -17,6 +17,7 @@ import { fontVars } from '@/lib/fonts'
 import './influencer-ui.css'
 import { WITHDRAWALS_PAUSED, WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import { ACADEMY_PRICE_RON } from '@/lib/academy-member'
+import { useIsNativeApp } from '@/lib/native-app'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 
@@ -90,6 +91,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
   const [profile, setProfile] = useState<{ name: string; avatar: string | null; is_verified: boolean; wallet_balance: number; badge_expires_at?: string | null } | null>(null)
   const pathname = usePathname()
   const router = useRouter()
+  const nativeApp = useIsNativeApp()
 
   // Badge modal state
   const [badgeModal, setBadgeModal] = useState<null | 'choose' | 'wallet_confirm' | 'bank_form' | 'bank_instructions' | 'stripe_card' | 'success'>(null)
@@ -338,8 +340,8 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
             )
           })}
 
-          {/* ── Verified Creator Banner ─────────────────────────────── */}
-          {profile !== null && !profile.is_verified && (
+          {/* ── Academy Member (ascuns în aplicația nativă: Apple cere In-App Purchase) ── */}
+          {profile !== null && !profile.is_verified && !nativeApp && (
             <div className="pt-3 mt-2" style={{ borderTop: '1.5px solid #f5f5f5' }}>
               {open ? (
                 <button
@@ -459,7 +461,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
 
           <div className="flex items-center gap-2 flex-shrink-0">
             {/* Badge CTA in topbar for mobile */}
-            {profile !== null && !profile.is_verified && (
+            {profile !== null && !profile.is_verified && !nativeApp && (
               <button
                 onClick={() => router.push('/influencer/academie#academy')}
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white badge-pulse"

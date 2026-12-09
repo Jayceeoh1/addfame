@@ -8,11 +8,14 @@ import { getMyMembership } from '@/app/actions/academy-member'
 import { ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
 import { TIERS, TIER_ORDER } from '@/lib/academy'
 import LaunchCountdown from '@/components/academy/LaunchCountdown'
+import { useIsNativeApp } from '@/lib/native-app'
 
 export default function AcademyBannerCard() {
   const [st, setSt] = useState<any>(null)
+  const nativeApp = useIsNativeApp()
   useEffect(() => { getMyMembership().then(setSt).catch(() => {}) }, [])
   if (!st?.success) return null
+  if (nativeApp && !st.active) return null // oferta nu apare în aplicația nativă
   const member = !!st.active
   const launch = !member ? st.launch : null
   const taken = launch ? launch.total - launch.left : 0
