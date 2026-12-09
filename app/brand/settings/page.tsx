@@ -396,10 +396,10 @@ export default function BrandSettingsPage() {
     if (deleteConfirm !== 'DELETE') return
     setDeleteLoading(true)
     try {
+      const res = await fetch('/api/brand/delete-account', { method: 'DELETE' })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Ștergerea contului a eșuat.')
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
-      await supabase.from('brands').delete().eq('user_id', user.id)
       await supabase.auth.signOut()
       router.replace('/auth/login')
     } catch (err: any) {
@@ -984,7 +984,7 @@ export default function BrandSettingsPage() {
               <button onClick={() => { setShowDeleteModal(false); setDeleteConfirm('') }} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
             </div>
             <p className="text-sm text-muted-foreground mb-5">
-              Aceasta va șterge permanent profilul brandului, toate campaniile, colaborările și datele. Această acțiune <strong>nu poate fi anulată</strong>.
+              Contul tău de logare și datele de contact vor fi șterse definitiv. Campaniile finalizate, facturile și contractele semnate rămân în arhivă, anonimizate, pentru obligațiile legale și pentru istoricul creatorilor. Dacă ai credite în portofel sau campanii active, scrie-ne mai întâi la contact@addfame.ro. Această acțiune <strong>nu poate fi anulată</strong>.
             </p>
             <div className="mb-5">
               <label className="block text-sm font-medium mb-2">Scrie <strong>DELETE</strong> pentru confirmare</label>
@@ -993,7 +993,7 @@ export default function BrandSettingsPage() {
             <div className="flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => { setShowDeleteModal(false); setDeleteConfirm('') }}>Anulează</Button>
               <Button variant="destructive" className="flex-1" disabled={deleteConfirm !== 'DELETE' || deleteLoading} onClick={handleDeleteAccount}>
-                {deleteLoading ? 'Deleting...' : 'Delete Forever'}
+                {deleteLoading ? 'Se șterge...' : 'Șterge definitiv'}
               </Button>
             </div>
           </div>
