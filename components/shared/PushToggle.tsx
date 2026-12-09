@@ -48,6 +48,9 @@ export function PushToggle({ variant = 'row', accent = '#5a35e6' }: { variant?: 
 
   const refresh = useCallback(async () => {
     try {
+      // În aplicația de iPhone notificările sunt native (components/NativePush.tsx).
+      const cap = (window as any).Capacitor
+      if (cap?.isNativePlatform?.()) { setState('hidden'); return }
       if (variant === 'banner') {
         try { if (localStorage.getItem(DISMISS_KEY)) { setDismissed(true) } } catch { /* stocare blocată */ }
       }
