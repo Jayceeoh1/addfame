@@ -4,6 +4,7 @@
 // cu id-urile noi → aici se „revendică” (pushed_at) și se trimit la dispozitivele utilizatorului.
 // Revendicarea atomică face ca o notificare să plece o singură dată, chiar dacă apelul se repetă.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { createApnsSender, buildApnsPayload, isDeadApnsToken, type ApnsSender, type ApnsEnv } from '@/lib/apns'
 
 export const PUSH_MAX_AGE_MIN = 15          // notificările mai vechi nu mai pleacă ca push
 export const PUSH_MAX_FAILURES = 5          // după atâtea erori la rând abonamentul e șters
@@ -79,13 +80,74 @@ async function defaultSender(): Promise<Sender | null> {
   }
 }
 
-/** Trimite notificări deja revendicate către toate dispozitivele destinatarilor. */
-export async function sendToDevices(admin: SupabaseClient, notes: PushNotification[], send?: Sender) {
-  const stats = { notifications: notes.length, sent: 0, failed: 0, removed: 0 }
+/** Trimite notificări deja revendicate către toate dispozitivele destinatarilor (web + iPhone). */
+export async function sendToDevices(admin: SupabaseClient, notes: PushNotification[], send?: Sender, apns?: ApnsSender | null) {
+  const stats = { notifications: notes.length, sent: 0, failed: 0, removed: 0, native_sent: 0, native_failed: 0 }
   if (!notes.length) return stats
   const sender = send ?? (await defaultSender())
-  if (!sender) return { ...stats, disabled: true }
+  const owned = apns === undefined ? createApnsSender() : null
+  const apnsSend = apns === undefined ? owned?.send ?? null : apns
+  if (!sender && !apnsSend) return { ...stats, disabled: true }
+  try {
+    if (sender) await sendWeb(admin, notes, sender, stats)
+    if (apnsSend) await sendNative(admin, notes, apnsSend, stats)
+  } finally {
+    owned?.close()
+  }
+  return stats
+}
 
+interface NativeToken { id: string; user_id: string; token: string; apns_env: ApnsEnv | null; failure_count: number }
+
+/** iPhone: tokenuri APNs din native_push_tokens (SQL 80). */
+async function sendNative(admin: SupabaseClient, notes: PushNotification[], apnsSend: ApnsSender, stats: Record<string, number>) {
+  const userIds = [...new Set(notes.map(n => n.user_id))]
+  const { data: toks, error } = await admin.from('native_push_tokens')
+    .select('id, user_id, token, apns_env, failure_count').eq('platform', 'ios').in('user_id', userIds)
+  if (error) { console.error('[push] native_push_tokens', error.message); return }
+  const byUser = new Map<string, NativeToken[]>()
+  for (const t of (toks || []) as NativeToken[]) byUser.set(t.user_id, [...(byUser.get(t.user_id) || []), t])
+
+  const jobs: { tok: NativeToken; n: PushNotification }[] = []
+  for (const n of notes) for (const tok of byUser.get(n.user_id) || []) jobs.push({ tok, n })
+
+  const dead = new Set<string>()
+  const okEnv = new Map<string, ApnsEnv>()
+  const failed = new Map<string, NativeToken>()
+  await pool(jobs, CONCURRENCY, async ({ tok, n }) => {
+    const payload = buildApnsPayload({
+      title: clip(String(n.title || 'AddFame'), 80),
+      body: clip(String(n.body || ''), 180),
+      url: safeLink(n.link),
+      id: n.id,
+    })
+    const r = await apnsSend(tok.token, tok.apns_env, payload, `n-${n.id}`)
+    if (r.ok) { stats.native_sent++; okEnv.set(tok.id, r.env || tok.apns_env || 'production'); return }
+    stats.native_failed++
+    if (isDeadApnsToken(r)) dead.add(tok.id)
+    else failed.set(tok.id, tok)
+  })
+
+  if (dead.size) {
+    await admin.from('native_push_tokens').delete().in('id', [...dead])
+    stats.removed += dead.size
+  }
+  for (const [id, env] of okEnv) {
+    await admin.from('native_push_tokens')
+      .update({ last_success_at: new Date().toISOString(), failure_count: 0, apns_env: env }).eq('id', id)
+  }
+  for (const tok of failed.values()) {
+    if (okEnv.has(tok.id) || dead.has(tok.id)) continue
+    if (tok.failure_count + 1 >= PUSH_MAX_FAILURES) {
+      await admin.from('native_push_tokens').delete().eq('id', tok.id); stats.removed++
+    } else {
+      await admin.from('native_push_tokens').update({ failure_count: tok.failure_count + 1 }).eq('id', tok.id)
+    }
+  }
+}
+
+/** Web Push (browser / PWA / Android TWA). */
+async function sendWeb(admin: SupabaseClient, notes: PushNotification[], sender: Sender, stats: Record<string, number>) {
   const userIds = [...new Set(notes.map(n => n.user_id))]
   const { data: subs, error } = await admin.from('push_subscriptions')
     .select('id, user_id, endpoint, p256dh, auth, failure_count').in('user_id', userIds)
@@ -124,11 +186,10 @@ export async function sendToDevices(admin: SupabaseClient, notes: PushNotificati
       await admin.from('push_subscriptions').update({ failure_count: sub.failure_count + 1 }).eq('id', sub.id)
     }
   }
-  return stats
 }
 
 /** Revendică notificările (o singură dată, doar cele recente) și le trimite ca push. */
-export async function dispatchNotifications(admin: SupabaseClient, ids: string[], send?: Sender) {
+export async function dispatchNotifications(admin: SupabaseClient, ids: string[], send?: Sender, apns?: ApnsSender | null) {
   const clean = [...new Set(ids.map(String).filter(x => /^[0-9a-zA-Z-]{1,64}$/.test(x)))].slice(0, 500)
   if (!clean.length) return { notifications: 0, sent: 0, failed: 0, removed: 0 }
   const since = new Date(Date.now() - PUSH_MAX_AGE_MIN * 60_000).toISOString()
@@ -137,7 +198,7 @@ export async function dispatchNotifications(admin: SupabaseClient, ids: string[]
     .in('id', clean).is('pushed_at', null).gte('created_at', since)
     .select('id, user_id, title, body, link')
   if (error) throw new Error('notifications claim: ' + error.message)
-  return sendToDevices(admin, (data || []) as PushNotification[], send)
+  return sendToDevices(admin, (data || []) as PushNotification[], send, apns)
 }
 
 let cachedSecret: { value: string; at: number } | null = null

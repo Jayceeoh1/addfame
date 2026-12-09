@@ -59,6 +59,10 @@ const config = {
       splashFullScreen: true,
       splashImmersive: false,
     },
+    // Notificările apar și când aplicația e deschisă.
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'alert'],
+    },
     StatusBar: {
       overlaysWebView: false,
       // Light icons on the site theme color (app/layout.tsx viewport.themeColor).
