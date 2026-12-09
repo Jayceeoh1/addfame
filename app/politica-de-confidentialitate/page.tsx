@@ -41,7 +41,7 @@ export default function PrivacyPage() {
     <SitePage>
       <style>{LEGAL_CSS}</style>
       <PageHero eyebrow="Legal" title="Politica de Confidențialitate">
-        <p className="sp-meta" style={{ margin: 0 }}>Ultima actualizare: 24 Iunie 2026</p>
+        <p className="sp-meta" style={{ margin: 0 }}>Ultima actualizare: 9 Decembrie 2026</p>
       </PageHero>
 
       <div className="af-wrap sp-section">
@@ -61,12 +61,17 @@ export default function PrivacyPage() {
 
         <Section title="2. Ce date colectăm">
           <p><strong>Date furnizate de tine:</strong> Nume, adresă de email, parolă (stocată criptat), informații despre companie (pentru branduri), informații despre profilul tău social (pentru influenceri), date bancare pentru procesarea plăților.</p>
-          <p><strong>Date colectate automat:</strong> Adresa IP, tipul de browser, paginile vizitate, durata sesiunii. Aceste date sunt folosite exclusiv pentru securitate și îmbunătățirea platformei.</p>
+          <p><strong>Date de contact și livrare:</strong> Număr de telefon și adresă de livrare, atunci când le completezi (de exemplu, ca să primești produsul la o campanie barter).</p>
+          <p><strong>Date pentru contracte:</strong> Când semnezi un contract de cesiune a drepturilor de autor sau de colaborare, colectăm numele complet, CNP-ul, adresa de domiciliu și, dacă e cazul, IBAN-ul, pentru că sunt obligatorii într-un contract valabil și pentru plata remunerației.</p>
+          <p><strong>Conținut încărcat:</strong> Poza de profil, materialele foto și video încărcate pentru campanii și dovezile de postare.</p>
+          <p><strong>Mesaje către asistentul AI:</strong> Textul pe care îl trimiți în funcțiile AI ale platformei (AddFame Chat, generarea de brief-uri, verificarea materialelor).</p>
+          <p><strong>Notificări:</strong> Dacă activezi notificările push în browser sau în aplicația de telefon, păstrăm identificatorul tehnic al abonamentului, ca să îți putem trimite notificări. Dacă îți conectezi contul Telegram pentru alerte, păstrăm ID-ul conversației Telegram.</p>
+          <p><strong>Date colectate automat:</strong> Adresa IP, tipul de browser, paginile vizitate, durata sesiunii. Aceste date sunt folosite exclusiv pentru securitate și îmbunătățirea platformei. Statisticile de vizitare sunt măsurate cu Vercel Analytics, fără cookie-uri și fără a te identifica.</p>
           <p><strong>Date de tranzacție:</strong> Istoricul plăților și retragerilor, pentru conformitate fiscală și rezolvarea disputelor.</p>
         </Section>
 
         <Section title="3. De ce colectăm datele">
-          <p>Datele tale sunt folosite pentru: furnizarea serviciilor platformei (bază legală: executarea contractului), trimiterea notificărilor despre colaborări (bază legală: interes legitim), conformitate fiscală și contabilă (bază legală: obligație legală), și îmbunătățirea platformei (bază legală: interes legitim).</p>
+          <p>Datele tale sunt folosite pentru: furnizarea serviciilor platformei (bază legală: executarea contractului), trimiterea notificărilor despre colaborări (bază legală: interes legitim), încheierea și executarea contractelor de cesiune și de colaborare (bază legală: executarea contractului), conformitate fiscală și contabilă (bază legală: obligație legală), și îmbunătățirea platformei (bază legală: interes legitim).</p>
         </Section>
 
         <Section title="4. Cât timp păstrăm datele">
@@ -74,7 +79,19 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="5. Cu cine împărtășim datele">
-          <p>Nu vindem datele tale. Le împărtășim doar cu: Supabase (infrastructură bază de date, hosting UE), Resend (trimitere emailuri), furnizori de plată (pentru procesarea tranzacțiilor). Toți furnizorii sunt contractați conform GDPR.</p>
+          <p>Nu vindem datele tale și nu le folosim pentru reclame. Le transmitem doar furnizorilor care ne ajută să funcționăm, fiecare strict pentru rolul lui:</p>
+          <ul>
+            <li><strong>Supabase</strong>: baza de date, autentificarea și stocarea fișierelor (găzduire în UE);</li>
+            <li><strong>Vercel</strong>: găzduirea site-ului și statistici de vizitare anonime;</li>
+            <li><strong>Resend</strong>: trimiterea emailurilor;</li>
+            <li><strong>Stripe</strong>: procesarea plăților cu cardul (datele cardului ajung direct la Stripe, nu la AddFame);</li>
+            <li><strong>SmartBill</strong>: emiterea facturilor;</li>
+            <li><strong>Europarcel</strong> și curierii parteneri: livrarea produselor din campaniile barter (nume, adresă, telefon);</li>
+            <li><strong>Anthropic</strong>: funcțiile AI ale platformei (textul trimis asistentului și materialele verificate);</li>
+            <li><strong>Telegram</strong>: alertele despre campanii, doar dacă alegi să le activezi.</li>
+          </ul>
+          <p>Unii dintre acești furnizori pot prelucra date în afara Spațiului Economic European. În aceste cazuri, transferul se face pe baza clauzelor contractuale standard aprobate de Comisia Europeană. Toți furnizorii sunt contractați conform GDPR.</p>
+          <p>Datele din contracte (inclusiv CNP-ul) sunt văzute doar de părțile contractului și de echipa AddFame și nu apar în profilul public.</p>
           <p>Datele publice ale profilului tău de influencer (nume, nișe, platforme, rate) sunt vizibile pentru brandurile înregistrate pe platformă.</p>
         </Section>
 
@@ -88,12 +105,20 @@ export default function PrivacyPage() {
           <p>Exercitați aceste drepturi scriind la <a href="mailto:privacy@addfame.ro">privacy@addfame.ro</a>. Răspundem în maxim 30 de zile.</p>
         </Section>
 
+        <Section title="6.1. Ștergerea contului">
+          <p>Poți șterge oricând contul din <strong>Setări → Șterge contul</strong>, pe site sau în aplicația de telefon, ori scriind la <a href="mailto:privacy@addfame.ro">privacy@addfame.ro</a>. La ștergere eliminăm profilul, datele de autentificare și conținutul asociat contului. Păstrăm doar ce ne obligă legea să păstrăm (de exemplu, facturile și contractele semnate), pe durata prevăzută la secțiunea 4.</p>
+        </Section>
+
+        <Section title="6.2. Aplicațiile pentru telefon">
+          <p>Aplicațiile AddFame pentru Android și iOS afișează aceeași platformă ca site-ul și se supun acestei politici. Aplicațiile nu folosesc identificatori de publicitate și nu te urmăresc în alte aplicații sau site-uri. Notificările push sunt trimise doar dacă le permiți în setările telefonului.</p>
+        </Section>
+
         <Section title="7. Cookie-uri">
           <p>Folosim exclusiv cookie-uri funcționale necesare pentru autentificare și menținerea sesiunii. Nu folosim cookie-uri de tracking sau publicitare.</p>
         </Section>
 
         <Section title="8. Securitate">
-          <p>Datele sunt stocate pe servere în UE, criptate în tranzit (HTTPS/TLS) și în repaus. Parolele sunt hash-uite. Accesul la date este limitat la personalul care are nevoie de ele.</p>
+          <p>Baza de date este găzduită pe servere în UE, iar datele sunt criptate în tranzit (HTTPS/TLS) și în repaus. Parolele sunt hash-uite. Accesul la date este limitat la personalul care are nevoie de ele.</p>
         </Section>
 
         <Section title="9. Reclamații">
