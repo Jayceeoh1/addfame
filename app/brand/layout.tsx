@@ -86,7 +86,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
   )
 
   return (
-    <div className={`flex h-screen ${fontVars}`} style={{ '--primary': 'oklch(0.51 0.24 282)', '--ring': 'oklch(0.51 0.24 282)', '--accent': 'oklch(0.55 0.25 300)', '--sidebar-primary': 'oklch(0.51 0.24 282)', height: '100dvh', background: '#f6f6fc', color: '#14123a', fontFamily: "var(--font-body, system-ui), system-ui, sans-serif" } as React.CSSProperties}>
+    <div className={`flex h-screen ${fontVars}`} style={{ '--primary': 'oklch(0.51 0.24 282)', '--ring': 'oklch(0.51 0.24 282)', '--accent': 'oklch(0.55 0.25 300)', '--sidebar-primary': 'oklch(0.51 0.24 282)', height: 'calc(100dvh - var(--af-kb, 0px))', background: '#f6f6fc', color: '#14123a', fontFamily: "var(--font-body, system-ui), system-ui, sans-serif" } as React.CSSProperties}>
       <style>{`
         
         .brand-grad { background: linear-gradient(135deg, #2f6fe0, #5a35e6); }

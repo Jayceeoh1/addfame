@@ -27,11 +27,18 @@ export async function GET() {
   }
   if (!granted) return NextResponse.json({ access: false, reason: 'no_active_campaign' })
 
-  const { data, error } = await admin.from('influencers').select(COLS)
-    .eq('approval_status', 'approved')
-    .order('created_at', { ascending: false })
-    .limit(2000)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  // Supabase întoarce maximum 1000 de rânduri pe cerere, așa că citim în pagini.
+  const PAGE = 1000
+  const data: any[] = []
+  for (let from = 0; from < 10000; from += PAGE) {
+    const { data: page, error } = await admin.from('influencers').select(COLS)
+      .eq('approval_status', 'approved')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    data.push(...(page || []))
+    if (!page || page.length < PAGE) break
+  }
 
   return NextResponse.json({ access: true, influencers: (data || []).map(toBrandInfluencer) })
 }

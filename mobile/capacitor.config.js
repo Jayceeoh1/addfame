@@ -67,7 +67,7 @@ const config = {
       overlaysWebView: false,
       // Light icons on the site theme color (app/layout.tsx viewport.themeColor).
       style: 'LIGHT',
-      backgroundColor: '#f97316',
+      backgroundColor: '#ffffff',
     },
   },
 };

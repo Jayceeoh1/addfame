@@ -72,7 +72,7 @@ function AIAssistant() {
             position: 'fixed',
             bottom: 24,
             right: 24,
-            zIndex: 50,
+            zIndex: 30,
             background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)',
             color: 'white',
             border: 'none',

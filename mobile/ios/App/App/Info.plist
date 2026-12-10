@@ -26,6 +26,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>AddFame folosește camera ca să faci o fotografie pentru profil sau pentru materialele campaniilor.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>AddFame folosește microfonul doar când filmezi un video pentru o campanie.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>AddFame are nevoie de acces la poze ca să încarci fotografia de profil și materialele campaniilor.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

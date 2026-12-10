@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import PWAInstallBanner from '@/components/PWAInstallBanner'
 import NativePush from '@/components/NativePush'
+import NativeAppFixes from '@/components/NativeAppFixes'
 import CookieBanner from '@/components/CookieBanner'
 import ErrorReporter from '@/components/shared/ErrorReporter'
 import HalloweenTheme from '@/components/shared/HalloweenTheme'
@@ -66,6 +67,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  // Permite env(safe-area-inset-*): butoanele de jos nu mai intră sub bara iPhone-ului.
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
@@ -90,6 +93,7 @@ export default function RootLayout({
         <Analytics />
         <PWAInstallBanner />
         <NativePush />
+        <NativeAppFixes />
         <CookieBanner />
         <ErrorReporter />
         <HalloweenTheme />

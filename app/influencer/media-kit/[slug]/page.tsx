@@ -5,6 +5,7 @@ import { parseCount } from '@/lib/tiers'
 import { useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useIsNativeApp } from '@/lib/native-app'
 import {
   Download, Share2, MapPin, Star, CheckCircle,
   Shield, TrendingUp, Award, Users, BarChart2,
@@ -37,6 +38,8 @@ export default function MediaKitPage() {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
+  // În aplicația de telefon nu există fereastra de printare, deci butonul PDF nu ar face nimic.
+  const nativeApp = useIsNativeApp()
   const [isOwner, setIsOwner] = useState(false)
 
   useEffect(() => {
@@ -159,9 +162,9 @@ export default function MediaKitPage() {
             {copied ? <Check size={14} /> : <Copy size={14} />}
             {copied ? 'Copiat!' : 'Copiază link'}
           </button>
-          <button onClick={downloadPDF} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 10, border: 'none', fontSize: 13, fontWeight: 800, background: 'linear-gradient(135deg,#7040f0, #9030f0)', color: 'white', cursor: 'pointer', fontFamily: "var(--font-body, system-ui), system-ui, sans-serif" }}>
+          {!nativeApp && <button onClick={downloadPDF} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderRadius: 10, border: 'none', fontSize: 13, fontWeight: 800, background: 'linear-gradient(135deg,#7040f0, #9030f0)', color: 'white', cursor: 'pointer', fontFamily: "var(--font-body, system-ui), system-ui, sans-serif" }}>
             <Download size={14} /> Download PDF
-          </button>
+          </button>}
         </div>
       </div>
 

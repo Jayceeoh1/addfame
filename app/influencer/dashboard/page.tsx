@@ -105,7 +105,7 @@ function FeedbackButton({ userId }: { userId: string | null }) {
       <button
         onClick={() => setOpen(true)}
         style={{
-          position: 'fixed', bottom: 80, right: 16, zIndex: 40,
+          position: 'fixed', bottom: 80, right: 16, zIndex: 30,
           background: existing ? '#ede9fe' : 'linear-gradient(135deg,#7040f0,#9030f0)',
           color: existing ? '#7c3aed' : 'white',
           border: 'none', borderRadius: 99, padding: '8px 14px',
@@ -360,7 +360,7 @@ export default function InfluencerDashboard() {
 
   const firstName = profile?.name?.split(' ')[0] || 'Creator'
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Bună dimineața' : hour < 18 ? 'Bună ziua' : 'Bună seara'
+  const greeting = hour < 5 ? 'Bună seara' : hour < 12 ? 'Bună dimineața' : hour < 18 ? 'Bună ziua' : 'Bună seara'
 
   const activeCollabs = collabs.filter(c => c.status === 'ACTIVE')
   const awaitingPost = activeCollabs.filter(c => c.package_received_at && !c.deliverable_submitted_at)
