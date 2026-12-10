@@ -58,14 +58,19 @@ export default function AdminInfluencers() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      // Încărcăm câte 50 per request ca să nu timeout-uiască
+      // Încărcăm câte 250 per cerere (sub limita de 1000 a Supabase) și arătăm lista
+      // după primul lot, ca pagina să nu stea goală până vin toți influencerii.
       let all: any[] = []
       let offset = 0
-      const BATCH = 50
+      const BATCH = 250
       while (true) {
         const res = await getAllInfluencers({ limit: BATCH, offset })
         if (!res.success || !res.data?.length) break
         all = [...all, ...res.data]
+        if (offset === 0) {
+          setInfluencers([...new Map(all.map(i => [i.id, i])).values()])
+          setLoading(false)
+        }
         if (res.data.length < BATCH) break
         offset += BATCH
       }
