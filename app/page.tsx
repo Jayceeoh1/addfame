@@ -9,6 +9,7 @@ import { fontVars } from '@/lib/fonts'
 import HeroCampaignCard from '@/components/home/HeroCampaignCard'
 import { SiteHeader, SiteFooter, SITE_CSS } from '@/components/site/SiteShell'
 import AppStoreBadge from '@/components/shared/AppStoreBadge'
+import { isNativeApp } from '@/lib/native-app'
 
 // ─── Tipuri pentru datele publice ────────────────────────────────────────────
 type Clip = {
@@ -151,7 +152,11 @@ export default function HomePage() {
           }
         })
         const { data: { session } } = await supabase.auth.getSession()
-        if (!session?.user) { setAuthChecked(true); return }
+        if (!session?.user) {
+          // În aplicația de telefon, cine nu e logat vede ecranul de start cu clipuri, nu site-ul.
+          if (isNativeApp()) { router.replace('/app-start'); return }
+          setAuthChecked(true); return
+        }
 
         const user = session.user
         const role = user.user_metadata?.role
