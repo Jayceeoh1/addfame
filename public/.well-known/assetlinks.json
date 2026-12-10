@@ -1,8 +1,15 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "ro.addfame.twa",
-        "sha256_cert_fingerprints": ["0A:D3:C3:5A:2A:C3:5E:7D:AB:0F:26:F9:DA:D0:F3:06:E0:45:17:D3:C6:81:C4:8A:1F:01:96:BF:B5:D8:D8:02"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ro.addfame.twa",
+      "sha256_cert_fingerprints": [
+        "B2:B1:E7:6C:1B:A0:DA:58:47:5C:F8:25:3A:7D:AB:0C:52:9E:96:1D:87:1A:83:0C:26:2A:DF:56:36:BA:0B:82",
+        "0A:D3:C3:5A:2A:C3:5E:7D:AB:0F:26:F9:DA:D0:F3:06:E0:45:17:D3:C6:81:C4:8A:1F:01:96:BF:B5:D8:D8:02"
+      ]
+    }
+  }
+]
