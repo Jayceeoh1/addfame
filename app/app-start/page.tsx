@@ -153,12 +153,15 @@ const CSS = `
 .as-hero{padding:20px 20px 0;display:flex;flex-direction:column;gap:8px}
 .as-hero h1{margin:0;font-family:var(--font-display),sans-serif;font-weight:800;font-size:clamp(28px,8.6vw,36px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
 .as-hero p{margin:0;font-size:15px;line-height:1.45;color:#c9c6e6}
-.as-strip-wrap{margin-top:22px;overflow:hidden;padding:4px 0 28px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.as-strip-wrap{margin-top:18px;overflow:hidden;padding:22px 0 34px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .as-strip{display:flex;gap:12px;width:max-content;padding-left:20px;animation:as-flow linear infinite}
 .as-strip.as-static{animation:none}
 .as-strip-wrap:active .as-strip{animation-play-state:paused}
-.as-clip{position:relative;flex:none;width:150px;height:236px;border-radius:20px;overflow:hidden;background:#2a2160;border:0;padding:0;cursor:pointer;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);animation:as-float 5s ease-in-out infinite}
-.as-clip.low{margin-top:24px;animation-delay:-2.5s}
+.as-clip{position:relative;flex:none;width:150px;height:236px;border-radius:20px;overflow:hidden;background:#2a2160;border:0;padding:0;cursor:pointer;box-shadow:0 24px 44px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.06);animation:as-float 6s ease-in-out infinite;will-change:transform}
+.as-clip.low{margin-top:28px;animation-name:as-float-b}
+.as-clip:nth-child(3n+1){animation-duration:6.4s;animation-delay:-1.2s}
+.as-clip:nth-child(3n+2){animation-duration:5.6s;animation-delay:-3.1s}
+.as-clip:nth-child(3n){animation-duration:7.2s;animation-delay:-4.6s}
 .as-clip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .as-skel{background:linear-gradient(110deg,#251e57 30%,#33297a 50%,#251e57 70%);background-size:200% 100%;animation:as-shine 1.4s linear infinite}
 .as-skel.done{animation:none;background:#251e57}
@@ -192,7 +195,8 @@ const CSS = `
 .as-in{opacity:1;animation:as-rise .6s cubic-bezier(.2,.8,.2,1) both}
 .as-up{animation:as-sheet .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes as-flow{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@keyframes as-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes as-float{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-16px) rotate(1.2deg)}}
+@keyframes as-float-b{0%,100%{transform:translateY(-6px) rotate(1.4deg)}50%{transform:translateY(12px) rotate(-1deg)}}
 @keyframes as-shine{to{background-position:-200% 0}}
 @keyframes as-pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes as-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
