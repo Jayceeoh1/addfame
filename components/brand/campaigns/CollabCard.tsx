@@ -120,7 +120,10 @@ export function CollabCard({ id, attention, select, avatar, onAvatar, name, onNa
       <div className="cx-foot">
         <div className="cx-meta">{meta}</div>
         <div className="cx-row" style={{ gap: 14, flexShrink: 0 }}>
-          {profileHref && <a className="cx-link" style={{ margin: 0 }} href={profileHref} target="_blank" rel="noopener noreferrer">Profil</a>}
+          {/* Profilul se deschide în fereastra de profil (ca la poză), ca brandul să rămână în campanie. */}
+          {onAvatar
+            ? <button type="button" className="cx-link" style={{ margin: 0, padding: 0, border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit' }} onClick={onAvatar}>Profil</button>
+            : profileHref && <a className="cx-link" style={{ margin: 0 }} href={profileHref} target="_blank" rel="noopener noreferrer">Profil</a>}
           <button type="button" className="cx-more" aria-expanded={expanded} onClick={onToggle}>{expanded ? 'Mai puțin ▲' : 'Vezi mai mult ▼'}</button>
         </div>
       </div>
