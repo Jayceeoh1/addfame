@@ -7,6 +7,7 @@ import './globals.css'
 import PWAInstallBanner from '@/components/PWAInstallBanner'
 import NativePush from '@/components/NativePush'
 import NativeAppFixes from '@/components/NativeAppFixes'
+import SnowFall from '@/components/SnowFall'
 import CookieBanner from '@/components/CookieBanner'
 import ErrorReporter from '@/components/shared/ErrorReporter'
 import HalloweenTheme from '@/components/shared/HalloweenTheme'
@@ -94,6 +95,7 @@ export default function RootLayout({
         <PWAInstallBanner />
         <NativePush />
         <NativeAppFixes />
+        <SnowFall />
         <CookieBanner />
         <ErrorReporter />
         <HalloweenTheme />
