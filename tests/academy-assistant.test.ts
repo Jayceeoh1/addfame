@@ -21,3 +21,12 @@ describe('asistentul virtual din Academie', () => {
     expect(isFrame('data:image/jpeg;base64,<script>')).toBe(false)
   })
 })
+
+import { lessonName } from '@/lib/academy'
+describe('numele lecțiilor', () => {
+  it('nu dublează numărul', () => {
+    expect(lessonName(3, 'Săptămâna 2 · Arta de a crea').prefix).toBe('')
+    expect(lessonName(3, 'Săptămâna 2 · Arta de a crea').short).toBe('Săptămâna 2')
+    expect(lessonName(1, 'Creator de încredere').prefix).toBe('Lecția 1 · ')
+  })
+})

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { getAcademy } from '@/app/actions/academy'
 import { ACADEMY_CSS } from './academy-css'
 import CertificateCard from '@/components/academy/CertificateCard'
-import { TIERS, TIER_ORDER } from '@/lib/academy'
+import { TIERS, TIER_ORDER, lessonName } from '@/lib/academy'
 import AcademyMembership from '@/components/academy/AcademyMembership'
 import AcademyRequests from '@/components/academy/AcademyRequests'
 import { ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
@@ -108,7 +108,7 @@ export default function AcademiePage() {
                   return (
                     <Link key={l.id} href={`/influencer/academie/${l.id}`} className={`ac-lesson ${l.passed ? 'is-done' : isNext ? 'is-next' : ''}`}>
                       <div className="ac-lesson-h">
-                        <span className="ac-muted">Lecția {l.position} · {l.minutes} min · {l.total} întrebări</span>
+                        <span className="ac-muted">{lessonName(l.position, l.title).prefix}{l.minutes} min · {l.total} întrebări</span>
                         {l.passed ? <span className="ac-chip ok"><Check s={12} /> Trecută</span>
                           : l.attempts ? <span className="ac-chip">Scor {l.bestScore}/{l.total}</span>
                           : isNext ? <span className="ac-chip v">Urmează</span> : null}

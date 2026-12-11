@@ -226,3 +226,9 @@ export function parseBody(body: string | null | undefined): BodyBlock[] {
   })
   return blocks
 }
+
+/** Lecțiile care au deja numărul în titlu („Săptămâna 2 · …”) nu mai primesc „Lecția N ·” în față. */
+export function lessonName(position: number, title: string): { prefix: string; short: string } {
+  const m = String(title || '').match(/^((?:Săptămâna|Lecția|Modulul)\s*\d+)\b/i)
+  return m ? { prefix: '', short: m[1] } : { prefix: `Lecția ${position} · `, short: `Lecția ${position}` }
+}

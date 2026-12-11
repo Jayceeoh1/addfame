@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { getLesson, submitLesson, checkAnswer } from '@/app/actions/academy'
-import { parseBody, videoEmbed, CHALLENGE_TYPES, type AcademyStep } from '@/lib/academy'
+import { parseBody, videoEmbed, CHALLENGE_TYPES, lessonName, type AcademyStep } from '@/lib/academy'
 import { Confetti, QuizStep, ChooseStep, SortStep, CalcStep, SpinStep, INTERACTIVE_CSS } from '@/components/academy/InteractiveSteps'
 import CertificateCard from '@/components/academy/CertificateCard'
 import { ACADEMY_CSS } from '../academy-css'
@@ -96,7 +96,7 @@ export default function LectiePage() {
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         Academia
       </Link>
-      <span className="ac-muted" style={{ fontWeight: 700 }}>Lecția {L.position} · {L.title}</span>
+      <span className="ac-muted" style={{ fontWeight: 700 }}>{lessonName(L.position, L.title).prefix}{L.title}</span>
       <div className="ac-bar al-pbar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>
     </div>
   )
@@ -226,7 +226,7 @@ export default function LectiePage() {
             <div className="ac-card al-done">
               <div className="al-medal" aria-hidden="true">{(L.badge_name || L.title || '?').slice(0, 1).toUpperCase()}</div>
               <span className="ac-label" style={{ color: '#5b2fd0' }}>{L.badge_name ? `Badge nou · ${L.badge_name}` : 'Lecție trecută'}</span>
-              <h2 style={{ fontSize: 26, fontWeight: 800 }}>Lecția {L.position} e gata!</h2>
+              <h2 style={{ fontSize: 26, fontWeight: 800 }}>{lessonName(L.position, L.title).short} e gata!</h2>
               <div className="al-chips">
                 <span className="ac-chip" style={{ height: 30, padding: '0 12px', fontSize: 13 }}>Test: {res.score} din {res.total}</span>
                 {res.points > 0 && <span className="ac-chip v" style={{ height: 30, padding: '0 12px', fontSize: 13, background: '#5b2fd0', color: '#fff' }}>+{res.points} puncte Creator Score</span>}
@@ -260,7 +260,7 @@ export default function LectiePage() {
           <div className="al-nav">
             {!res.passed && <button className="al-btn" onClick={() => { setScreen('learn'); setP(0); top() }}>Recitește lecția</button>}
             {!res.passed && <button className="al-btn2" onClick={startQuiz}>Reia testul</button>}
-            {res.passed && st.next && !res.justCertified && <Link href={`/influencer/academie/${st.next.id}`} className="al-btn">Lecția {st.next.position}: {st.next.title}</Link>}
+            {res.passed && st.next && !res.justCertified && <Link href={`/influencer/academie/${st.next.id}`} className="al-btn">{lessonName(st.next.position, st.next.title).prefix || ''}{st.next.title}</Link>}
             <Link href="/influencer/academie" className={res.passed && (!st.next || res.justCertified) ? 'al-btn' : 'al-btn2'}>Înapoi la Academie</Link>
           </div>
         </>)}
