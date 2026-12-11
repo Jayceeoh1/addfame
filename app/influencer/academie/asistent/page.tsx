@@ -96,6 +96,7 @@ export default function AsistentPage() {
   const [err, setErr] = useState<string | null>(null)
   const [res, setRes] = useState<AssistantResult | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [guide, setGuide] = useState<boolean | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const resRef = useRef<HTMLDivElement>(null)
 
@@ -163,6 +164,8 @@ export default function AsistentPage() {
         </section>
 
         {!st && <p className="as-muted">Se încarcă…</p>}
+
+        {st && !st.error && <Guide open={guide ?? !(st.history || []).length} onToggle={() => setGuide(!(guide ?? !(st.history || []).length))} limit={limit} />}
 
         {st && !st.member && (
           <section className="as-card as-lock">
@@ -247,6 +250,39 @@ export default function AsistentPage() {
         </>)}
       </div>
     </div>
+  )
+}
+
+function Guide({ open, onToggle, limit }: { open: boolean; onToggle: () => void; limit: number }) {
+  return (
+    <section className="as-card as-guide">
+      <button type="button" className="as-guide-h" onClick={onToggle} aria-expanded={open}>
+        <span className="as-guide-i" aria-hidden="true">?</span>
+        <span><b>Cum folosești asistentul</b><small>{open ? 'Ascunde ghidul' : '4 pași, 1 minut de citit'}</small></span>
+        <span className="as-guide-c" aria-hidden="true">{open ? '–' : '+'}</span>
+      </button>
+      {open && (<>
+        <ol className="as-how">
+          <li><span>1</span><div><b>Alege un clip din galerie</b><p>Un Reel, un TikTok sau un clip UGC, vertical. Nu trebuie să fie publicat: e chiar mai util să-l verifici <b>înainte</b> să-l postezi sau să-l trimiți brandului.</p></div></li>
+          <li><span>2</span><div><b>Spune-i ce fel de clip e</b><p>UGC pentru reclamă, colaborare sau conținut propriu. Asistentul judecă diferit: la UGC caută produsul și beneficiile, la conținut propriu caută povestea și comunitatea.</p></div></li>
+          <li><span>3</span><div><b>Lipește ce spui în clip</b><p>Asistentul vede cadrele, dar <b>nu aude sunetul</b>. Dacă îi dai voice-over-ul sau dialogul, îți poate spune și dacă mesajul e clar și dacă ai un CTA bun.</p></div></li>
+          <li><span>4</span><div><b>Citește și aplică la următorul clip</b><p>Primești o notă pe 10, părerea despre hook, ce merge, ce să schimbi (cele mai importante 3 lucruri) și hook-uri noi pe care le poți copia.</p></div></li>
+        </ol>
+        <div className="as-tips">
+          <div className="as-tip ok"><b>Ca să primești cel mai bun feedback</b><ul>
+            <li>Alege clipul final, cu textul de pe ecran pus.</li>
+            <li>Scrie la „Despre produs” ce ți-a cerut brandul (mesajele obligatorii, codul de reducere).</li>
+            <li>Trimite aceeași idee în 2 variante și compară notele.</li>
+          </ul></div>
+          <div className="as-tip"><b>Bine de știut</b><ul>
+            <li>Ai <b>{limit} analize pe lună</b>, iar fiecare clip consumă una. Se reînnoiesc pe 1 ale lunii.</li>
+            <li>Dacă asistentul dă eroare, analiza <b>nu</b> se consumă.</li>
+            <li>Clipul rămâne pe telefonul tău: trimitem doar câteva cadre, ca imagini.</li>
+            <li>E un mentor, nu un judecător: părerea lui te ajută să crești, dar decizia finală e a ta și a brandului.</li>
+          </ul></div>
+        </div>
+      </>)}
+    </section>
   )
 }
 
@@ -377,6 +413,23 @@ const CSS = `
 .as-hook{display:flex;align-items:center;gap:10px;border:1.5px solid #ebe9f5;border-radius:12px;padding:10px 12px}
 .as-hook p{flex:1;margin:0;font-weight:700}
 .as-hook button{border:none;background:#eee9ff;color:#5a35e6;font-weight:800;border-radius:10px;padding:8px 12px;cursor:pointer;font-family:inherit;flex:none}
+.as-guide{gap:14px}
+.as-guide-h{display:flex;align-items:center;gap:12px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:#14123a;text-align:left;width:100%}
+.as-guide-h>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:1px}
+.as-guide-h b{font-size:16px;font-weight:800}
+.as-guide-h small{font-size:12.5px;color:#6b6890}
+.as-guide-i{width:36px;height:36px;border-radius:12px;background:#fff1c2;color:#7a5200;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}
+.as-guide-c{width:30px;height:30px;border-radius:50%;background:#f3f1fa;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#5a35e6;flex:none}
+.as-how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.as-how li{display:flex;gap:12px;align-items:flex-start}
+.as-how li>span{width:28px;height:28px;border-radius:50%;background:#5a35e6;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.as-how b{font-size:15px}
+.as-how p{margin:2px 0 0;font-size:14px;line-height:1.5;color:#2b2950}
+.as-tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.as-tip{border-radius:16px;padding:14px;background:#f6f4ff;display:flex;flex-direction:column;gap:6px}
+.as-tip.ok{background:#f2fbf6}
+.as-tip b{font-size:14px}
+.as-tip ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.45;color:#2b2950}
 .as-hist{display:flex;flex-direction:column;gap:8px}
 .as-h{border:1.5px solid #ebe9f5;border-radius:16px;padding:8px 10px}
 .as-h-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:#14123a;text-align:left}
