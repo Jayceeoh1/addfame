@@ -17,7 +17,6 @@ import PendingContracts from '@/components/influencer/PendingContracts'
 import { PointEventsSection } from '@/components/shared/PointEventCard'
 import { WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import AcademyBannerCard from '@/components/influencer/AcademyBannerCard'
-import Quiz1DecCard from '@/components/influencer/Quiz1DecCard'
 import FeaturedCampaignCard from '@/components/influencer/FeaturedCampaignCard'
 import WhatsAppOptInCard from '@/components/influencer/WhatsAppOptInCard'
 import { useIsNativeApp } from '@/lib/native-app'
@@ -671,7 +670,6 @@ export default function InfluencerDashboard() {
       {userId && <AnnouncementBanner userId={userId} />}
       <FeaturedCampaignCard />
       <WhatsAppOptInCard />
-      <Quiz1DecCard />
       <AcademyBannerCard />
       {profile?.id && <PointEventsSection influencerId={profile.id} />}
 
