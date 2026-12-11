@@ -707,8 +707,8 @@ export default function InfluencerDashboard() {
       <section className="cd-grid">
         <div className="cd-col">
 
-          {/* URMEAZĂ */}
-          <div className="cd-card" style={{ overflow: 'hidden' }}>
+          {/* URMEAZĂ — în aplicație, dacă singurul pas e deja în cardul de sus, nu mai arătăm cardul gol */}
+          <div className="cd-card" style={{ overflow: 'hidden', display: nativeApp && todos.length === 1 ? 'none' : undefined }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '18px 22px 12px' }}>
               <h2>Urmează pentru tine</h2>
               {todos.length > 0 && <span className="cd-muted cd-urgent" style={{ fontSize: 13, fontWeight: 600 }}>cel mai urgent primul</span>}
