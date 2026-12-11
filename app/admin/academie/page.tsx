@@ -242,7 +242,7 @@ export default function AdminAcademiePage() {
               {(f.steps || []).map((st: any, i: number) => (
                 <div key={i} style={{ border: '1px solid #ece9f5', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8, background: st.type === 'chapter' ? '#fffdf7' : st.type === 'concept' ? '#fcfbff' : st.type === 'choose' ? '#f7faff' : '#f6fcf9' }}>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <b style={{ fontSize: 12, color: '#6b6890', flex: 1 }}>{i + 1}. {st.type === 'chapter' ? 'Capitol' : st.type === 'concept' ? 'Concept' : st.type === 'choose' ? 'Care e mai bun?' : 'Exercițiu'}</b>
+                    <b style={{ fontSize: 12, color: '#6b6890', flex: 1 }}>{i + 1}. {st.type === 'chapter' ? 'Capitol' : st.type === 'concept' ? 'Concept' : st.type === 'choose' ? 'Care e mai bun?' : st.type === 'quiz' ? `Întrebare rapidă · ${st.q}` : st.type === 'sort' ? `Joc de sortare · ${st.prompt}` : st.type === 'calc' ? 'Calculator de engagement' : st.type === 'spin' ? `Roata de hook-uri · ${st.items?.length || 0}` : 'Exercițiu'}</b>
                     <button className="aa-ib" disabled={i === 0} onClick={() => moveStep(i, -1)} aria-label="Mai sus"><ChevronUp size={14} /></button>
                     <button className="aa-ib" disabled={i === f.steps.length - 1} onClick={() => moveStep(i, 1)} aria-label="Mai jos"><ChevronDown size={14} /></button>
                     <button className="aa-ib" onClick={() => delStep(i)} aria-label="Șterge pasul" style={{ color: '#9b1c1c' }}><Trash2 size={14} /></button>

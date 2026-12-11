@@ -8,6 +8,14 @@ export type AcademyStep =
   | { type: 'choose'; prompt: string; a: string; b: string; better: 'a' | 'b'; explain?: string }
   | { type: 'exercise'; prompt: string; brief?: string; example?: string; why?: string }
   | { type: 'chapter'; label?: string; title: string; lead?: string; blocks: ChapterBlock[] }
+  // Pași interactivi (provocări între capitole): nu se notează, dar se numără „din prima”.
+  | { type: 'quiz'; label?: string; q: string; options: string[]; correct: number; explain?: string }
+  | { type: 'sort'; prompt: string; left: string; right: string; items: { text: string; side: 'left' | 'right' }[]; explain?: string }
+  | { type: 'calc'; title?: string; note?: string }
+  | { type: 'spin'; title: string; items: string[]; note?: string }
+
+/** Pașii care contează ca „provocare” (au un răspuns corect). */
+export const CHALLENGE_TYPES = ['quiz', 'choose', 'sort'] as const
 
 /**
  * Blocurile unui capitol (lecțiile Academy, ex. „Săptămâna 1”), afișate în ordinea din listă.
@@ -85,6 +93,20 @@ export function cleanSteps(raw: any): AcademyStep[] {
     if (s?.type === 'concept' && str(s.title)) out.push({ type: 'concept', title: str(s.title), what: str(s.what), why: str(s.why), bad: str(s.bad), good: str(s.good), checklist: Array.isArray(s.checklist) ? s.checklist.map(str).filter(Boolean) : [] })
     else if (s?.type === 'choose' && str(s.prompt) && str(s.a) && str(s.b)) out.push({ type: 'choose', prompt: str(s.prompt), a: str(s.a), b: str(s.b), better: s.better === 'a' ? 'a' : 'b', explain: str(s.explain) })
     else if (s?.type === 'exercise' && str(s.prompt)) out.push({ type: 'exercise', prompt: str(s.prompt), brief: str(s.brief), example: str(s.example), why: str(s.why) })
+    else if (s?.type === 'quiz' && str(s.q) && Array.isArray(s.options) && s.options.map(str).filter(Boolean).length >= 2) {
+      const options = s.options.map(str).filter(Boolean).slice(0, 4)
+      const correct = Math.round(Number(s.correct))
+      if (correct >= 0 && correct < options.length) out.push({ type: 'quiz', label: str(s.label), q: str(s.q), options, correct, explain: str(s.explain) })
+    }
+    else if (s?.type === 'sort' && str(s.prompt) && str(s.left) && str(s.right) && Array.isArray(s.items)) {
+      const items = s.items.map((x: any) => ({ text: str(x?.text), side: x?.side === 'right' ? 'right' as const : 'left' as const })).filter((x: any) => x.text).slice(0, 10)
+      if (items.length >= 2) out.push({ type: 'sort', prompt: str(s.prompt), left: str(s.left), right: str(s.right), items, explain: str(s.explain) })
+    }
+    else if (s?.type === 'calc') out.push({ type: 'calc', title: str(s.title), note: str(s.note) })
+    else if (s?.type === 'spin' && str(s.title) && Array.isArray(s.items)) {
+      const items = s.items.map(str).filter(Boolean).slice(0, 100)
+      if (items.length >= 2) out.push({ type: 'spin', title: str(s.title), items, note: str(s.note) })
+    }
     else if (s?.type === 'chapter' && str(s.title)) out.push({ type: 'chapter', label: str(s.label), title: str(s.title), lead: str(s.lead), blocks: (Array.isArray(s.blocks) ? s.blocks : []).map(cleanBlock).filter(Boolean) as ChapterBlock[] })
   }
   return out

@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { getLesson, submitLesson, checkAnswer } from '@/app/actions/academy'
-import { parseBody, videoEmbed, type AcademyStep } from '@/lib/academy'
+import { parseBody, videoEmbed, CHALLENGE_TYPES, type AcademyStep } from '@/lib/academy'
+import { Confetti, QuizStep, ChooseStep, SortStep, CalcStep, SpinStep, INTERACTIVE_CSS } from '@/components/academy/InteractiveSteps'
 import CertificateCard from '@/components/academy/CertificateCard'
 import { ACADEMY_CSS } from '../academy-css'
 import ChapterView, { CHAPTER_CSS } from '@/components/academy/ChapterView'
@@ -26,6 +27,8 @@ export default function LectiePage() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [res, setRes] = useState<any>(null)
+  const [wins, setWins] = useState<Record<number, boolean>>({})   // provocările din lecție: corect din prima?
+  const [burst, setBurst] = useState(0)                            // confetti
 
   useEffect(() => { getLesson(id).then(setSt).catch(() => setSt({ error: 'Nu am putut încărca lecția.' })) }, [id])
 
@@ -43,6 +46,9 @@ export default function LectiePage() {
   }, [L, blocks.length, embed])
   const concepts = (L?.steps || []).filter((s: AcademyStep) => s.type === 'concept' || s.type === 'chapter').length
   const unit = (L?.steps || []).some((s: AcademyStep) => s.type === 'chapter') ? 'capitole' : 'concepte'
+  const challenges = pages.filter(x => x.kind === 'step' && (CHALLENGE_TYPES as readonly string[]).includes(x.step.type)).length
+  const solved = Object.values(wins).filter(Boolean).length
+  const done = (k: number) => (ok: boolean) => { setWins(w => (k in w ? w : { ...w, [k]: ok })); if (ok) setBurst(b => b + 1) }
   const totalUnits = pages.length + qs.length
   const doneUnits = screen === 'learn' ? p : screen === 'quiz' ? pages.length + i : totalUnits
   const pct = totalUnits ? Math.round(Math.min(1, (doneUnits + (screen === 'result' ? 0 : 1)) / totalUnits) * 100) : 0
@@ -56,6 +62,7 @@ export default function LectiePage() {
     }
     go(); try { requestAnimationFrame(go) } catch { /* ok */ }
   }
+  useEffect(() => { top() }, [p, i, screen]) // eslint-disable-line react-hooks/exhaustive-deps
   function nextPage() { if (p < pages.length - 1) { setP(p + 1); top() } else startQuiz() }
   function prevPage() { if (p > 0) { setP(p - 1); top() } }
   function startQuiz() { setAnswers([]); setChecks({}); setI(0); setRes(null); setMsg(null); setScreen('quiz'); top() }
@@ -66,7 +73,7 @@ export default function LectiePage() {
     setBusy(true)
     const r: any = await checkAnswer(id, i, k).catch(() => null)
     setBusy(false)
-    if (r?.success) setChecks(c => ({ ...c, [i]: { ok: r.ok, correct: r.correct, explain: r.explain } }))
+    if (r?.success) { setChecks(c => ({ ...c, [i]: { ok: r.ok, correct: r.correct, explain: r.explain } })); if (r.ok) setBurst(b => b + 1) }
     else setChecks(c => ({ ...c, [i]: { ok: false, correct: -1, explain: null } }))
   }
 
@@ -78,6 +85,7 @@ export default function LectiePage() {
     setBusy(false)
     if (r?.error) { setMsg(r.error); return }
     setRes(r)
+    if (r.passed) setBurst(b => b + 1)
     if (r.passed) setSt((s: any) => ({ ...s, progress: { ...(s.progress || {}), passed: true, bestScore: Math.max(s.progress?.bestScore || 0, r.score) } }))
     setScreen('result'); top()
   }
@@ -99,7 +107,8 @@ export default function LectiePage() {
 
   return (
     <div className="ac">
-      <style>{ACADEMY_CSS + CHAPTER_CSS}</style>
+      <style>{ACADEMY_CSS + CHAPTER_CSS + INTERACTIVE_CSS + QUIZ_FX}</style>
+      <Confetti burst={burst} />
       <div className="ac-wrap al">
         {!st && <p className="ac-muted">Se încarcă…</p>}
         {st?.error && <div className="ac-card"><p>{st.error}</p><Link href="/influencer/academie" className="al-back">← Academia</Link></div>}
@@ -138,6 +147,7 @@ export default function LectiePage() {
           {p > 0 && (
             <div className="al-stepinfo">
               <span>Pasul {p + 1} din {pages.length} · apoi testul ({qs.length} întrebări)</span>
+              {challenges > 0 && <span key={solved} className={`ix-xp ${solved ? 'bump' : ''}`}>⚡ {solved}/{challenges} provocări</span>}
               <button type="button" className="al-link" onClick={startQuiz}>Sari la test</button>
             </div>
           )}
@@ -157,8 +167,12 @@ export default function LectiePage() {
             )}
           </>)}
 
-          {pg.kind === 'step' && (pg.step.type === 'chapter'
-            ? <ChapterView key={p} step={pg.step} n={pg.n} total={concepts} />
+          {pg.kind === 'step' && (pg.step.type === 'chapter' ? <ChapterView key={p} step={pg.step} n={pg.n} total={concepts} />
+            : pg.step.type === 'quiz' ? <QuizStep key={p} step={pg.step} onDone={done(p)} />
+            : pg.step.type === 'choose' ? <ChooseStep key={p} step={pg.step} onDone={done(p)} />
+            : pg.step.type === 'sort' ? <SortStep key={p} step={pg.step} onDone={done(p)} />
+            : pg.step.type === 'calc' ? <CalcStep key={p} step={pg.step} />
+            : pg.step.type === 'spin' ? <SpinStep key={p} step={pg.step} />
             : <StepView key={p} step={pg.step} n={pg.n} total={concepts} />)}
 
           <div className="al-nav al-sticky">
@@ -170,7 +184,7 @@ export default function LectiePage() {
 
         {/* ── Test ── */}
         {L && screen === 'quiz' && q && (
-          <div className="ac-card al-quiz">
+          <div key={i} className="ac-card al-quiz">
             <div className="al-qtop">
               <span className="ac-chip" style={{ background: '#fff1c2', color: '#854d0e' }}>Test</span>
               <span className="al-step">{i + 1}/{qs.length}</span>
@@ -224,6 +238,13 @@ export default function LectiePage() {
               <span className="ac-label">Încă puțin</span>
               <span className="al-score">{res.score}/{res.total}</span>
               <p className="ac-muted" style={{ fontSize: 15 }}>Ai nevoie de {res.needed} răspunsuri corecte. Recitește conceptele și reia testul, poți încerca de câte ori vrei.</p>
+            </div>
+          )}
+
+          {challenges > 0 && Object.keys(wins).length > 0 && (
+            <div className="ac-card" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <span className="ix-xp">⚡ {solved}/{challenges}</span>
+              <span style={{ fontSize: 14.5, fontWeight: 600 }}>{solved === challenges ? 'Ai rezolvat toate provocările din lecție din prima. Bravo!' : `Provocări rezolvate din prima pe parcursul lecției.`}</span>
             </div>
           )}
 
@@ -332,6 +353,17 @@ function StepView({ step, n, total }: { step: AcademyStep; n: number; total: num
     </div>
   )
 }
+
+// Animații pentru test: răspunsul bun „sare”, cel greșit tremură, întrebarea nouă intră lin.
+const QUIZ_FX = `
+.al-quiz{animation:ix-in .3s ease both}
+.al-opt.ok{animation:ix-pop .45s ease}
+.al-opt.bad{animation:ix-shake .45s ease}
+.al-fb{animation:ix-in .3s ease both}
+.al-done{animation:ix-pop .5s ease}
+.al-stepinfo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media (prefers-reduced-motion: reduce){.al-quiz,.al-opt.ok,.al-opt.bad,.al-fb,.al-done{animation:none!important}}
+`
 
 function Tick() { return <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5" /></svg> }
 function Cross() { return <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg> }
