@@ -153,4 +153,11 @@ export const ACADEMY_CSS = `
 .al-check ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .al-check li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.45; color: #2c2950; }
 .al-check li svg { color: #5b2fd0; flex: none; margin-top: 3px; }
+.ac-ai { display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; border-radius: 22px; padding: 16px 18px; background: radial-gradient(120% 160% at 0% 0%, #5a35e6 0%, #2b1d7a 50%, #14123a 100%); box-shadow: 0 18px 40px -22px rgba(90,53,230,.8); }
+.ac-ai-i { width: 46px; height: 46px; border-radius: 16px; background: rgba(185,255,102,.16); color: #b9ff66; font-size: 22px; display: flex; align-items: center; justify-content: center; flex: none; }
+.ac-ai-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ac-ai-t b { font-size: 17px; font-weight: 800; }
+.ac-ai-t span { font-size: 13.5px; color: #d9d4ff; line-height: 1.4; }
+.ac-ai-cta { flex: none; font-size: 13.5px; font-weight: 800; background: #b9ff66; color: #14123a; border-radius: 12px; padding: 9px 12px; white-space: nowrap; }
+@media (max-width: 480px) { .ac-ai { flex-wrap: wrap; } .ac-ai-cta { width: 100%; text-align: center; } }
 `

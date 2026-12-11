@@ -11,9 +11,11 @@ import AcademyMembership from '@/components/academy/AcademyMembership'
 import AcademyRequests from '@/components/academy/AcademyRequests'
 import { ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
 import { logAcademyEvent } from '@/app/actions/academy-funnel'
+import { useIsNativeApp } from '@/lib/native-app'
 
 export default function AcademiePage() {
   const [st, setSt] = useState<any>(null)
+  const native = useIsNativeApp()
   useEffect(() => { getAcademy().then(setSt).catch(() => setSt({ error: 'Nu am putut încărca Academia.' })); logAcademyEvent('page_view').catch(() => {}) }, [])
 
   const all: any[] = st?.lessons || []
@@ -64,6 +66,18 @@ export default function AcademiePage() {
               {!st.approved && <p className="ac-warn">Punctele se acordă după ce profilul tău e aprobat.</p>}
             </div>
           </div>
+
+          {/* Asistentul virtual: deschis pentru membri; restul văd ce primesc (fără link de plată în aplicație) */}
+          {(st.member?.active || !native) && (
+            <Link href="/influencer/academie/asistent" className="ac-ai">
+              <span className="ac-ai-i" aria-hidden="true">✦</span>
+              <span className="ac-ai-t">
+                <b>Asistentul tău virtual</b>
+                <span>{st.member?.active ? 'Arată-i un clip și îți spune ce să schimbi. 15 analize pe lună.' : 'Feedback AI la clipurile tale, inclus în Academy Member.'}</span>
+              </span>
+              <span className="ac-ai-cta">{st.member?.active ? 'Cere-i părerea' : 'Vezi'} →</span>
+            </Link>
+          )}
 
           {st.certifiedAt && st.tier && (
             <CertificateCard tier={st.tier} name={st.name} avatar={st.avatar} score={st.score} handle={st.handle} code={st.certCode} at={st.certifiedAt} correct={st.certScore?.correct ?? null} total={st.certScore?.total ?? null} />
