@@ -228,7 +228,7 @@ export default function BrandSettingsPage() {
   async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file || !userId) return
-    if (file.size > 5 * 1024 * 1024) { setSaveError('Logo must be under 5MB.'); return }
+    if (file.size > 5 * 1024 * 1024) { setSaveError('Logo-ul trebuie să aibă sub 5 MB.'); return }
 
     const objectUrl = URL.createObjectURL(file)
     setLogoPreview(objectUrl)
@@ -264,7 +264,7 @@ export default function BrandSettingsPage() {
       setLogoPreview(url)
       await supabase.from('brands').update({ logo: publicUrl }).eq('user_id', userId)
     } catch (err: any) {
-      setSaveError('Failed to upload logo: ' + err.message)
+      setSaveError('Nu am putut încărca logo-ul: ' + err.message)
       setLogoPreview(logo)
     } finally {
       setLogoUploading(false)
@@ -277,7 +277,7 @@ export default function BrandSettingsPage() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      if (!user) throw new Error('Nu ești autentificat. Intră din nou în cont.')
 
       const { data: existing } = await supabase.from('brands').select('settings').eq('user_id', user.id).single()
       const currentSettings = existing?.settings || {}
@@ -296,7 +296,7 @@ export default function BrandSettingsPage() {
       if (error) throw error
       showSuccess()
     } catch (err: any) {
-      setSaveError(err.message || 'Failed to save.')
+      setSaveError(err.message || 'Nu am putut salva. Încearcă din nou.')
     } finally {
       setSaving(false)
     }
@@ -308,7 +308,7 @@ export default function BrandSettingsPage() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      if (!user) throw new Error('Nu ești autentificat. Intră din nou în cont.')
       const { data: existing } = await supabase.from('brands').select('settings').eq('user_id', user.id).single()
       const currentSettings = existing?.settings || {}
       const { error } = await supabase.from('brands').update({
@@ -321,7 +321,7 @@ export default function BrandSettingsPage() {
       if (error) throw error
       showSuccess()
     } catch (err: any) {
-      setSaveError(err.message || 'Failed to save.')
+      setSaveError(err.message || 'Nu am putut salva. Încearcă din nou.')
     } finally {
       setSaving(false)
     }
@@ -342,15 +342,15 @@ export default function BrandSettingsPage() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user?.email) throw new Error('Not authenticated')
+      if (!user?.email) throw new Error('Nu ești autentificat. Intră din nou în cont.')
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword })
-      if (signInError) throw new Error('Current password is incorrect.')
+      if (signInError) throw new Error('Parola actuală nu e corectă.')
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw error
       setPasswordSuccess(true)
       setCurrentPassword(''); setNewPassword(''); setConfirmPassword(''); setPasswordErrors([])
     } catch (err: any) {
-      setPasswordError(err.message || 'Failed to change password.')
+      setPasswordError(err.message || 'Nu am putut schimba parola.')
     } finally {
       setPasswordSaving(false)
     }
@@ -359,7 +359,7 @@ export default function BrandSettingsPage() {
   async function handleChangeEmail() {
     setEmailError(null)
     setEmailSuccess(false)
-    if (!newEmail.trim() || !newEmail.includes('@')) { setEmailError('Please enter a valid email.'); return }
+    if (!newEmail.trim() || !newEmail.includes('@')) { setEmailError('Scrie o adresă de email validă.'); return }
     setEmailSaving(true)
     try {
       const supabase = createClient()
@@ -368,7 +368,7 @@ export default function BrandSettingsPage() {
       setEmailSuccess(true)
       setNewEmail('')
     } catch (err: any) {
-      setEmailError(err.message || 'Failed to update email.')
+      setEmailError(err.message || 'Nu am putut schimba emailul.')
     } finally {
       setEmailSaving(false)
     }
@@ -403,7 +403,7 @@ export default function BrandSettingsPage() {
       await supabase.auth.signOut()
       router.replace('/auth/login')
     } catch (err: any) {
-      setSaveError(err.message || 'Failed to delete account.')
+      setSaveError(err.message || 'Nu am putut șterge contul.')
       setDeleteLoading(false)
       setShowDeleteModal(false)
     }
@@ -433,7 +433,7 @@ export default function BrandSettingsPage() {
   }
 
   const tabs: { id: Tab; label: string; icon: any }[] = [
-    { id: 'brand', label: 'Brand Profile', icon: Building2 },
+    { id: 'brand', label: 'Profil brand', icon: Building2 },
     { id: 'notifications', label: 'Notificări', icon: Bell },
     { id: 'privacy', label: 'Confidențialitate', icon: Eye },
     { id: 'security', label: 'Securitate', icon: Lock },
@@ -514,7 +514,7 @@ export default function BrandSettingsPage() {
 
           {saveSuccess && (
             <div className="bs-msg" style={{ background: "#dcf5ec", color: "#14532d" }}>
-              <CheckCircle className="w-4 h-4 flex-shrink-0" /> Settings saved successfully.
+              <CheckCircle className="w-4 h-4 flex-shrink-0" /> Setările au fost salvate.
             </div>
           )}
           {saveError && (
@@ -528,7 +528,7 @@ export default function BrandSettingsPage() {
             <>
               {/* Logo */}
               <div className="bu-card bu-card-pad">
-                <h2 className="font-bold text-lg mb-5 flex items-center gap-2"><Building2 className="w-5 h-5" /> Brand Logo</h2>
+                <h2 className="font-bold text-lg mb-5 flex items-center gap-2"><Building2 className="w-5 h-5" /> Logo brand</h2>
                 <div className="flex items-center gap-5 flex-wrap">
                   <div className="relative">
                     <div className="w-20 h-20 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center overflow-hidden ring-4 ring-primary/20">
@@ -547,10 +547,10 @@ export default function BrandSettingsPage() {
                     <input type="file" accept="image/*" className="hidden" id="logo-upload" onChange={handleLogoChange} />
                     <label htmlFor="logo-upload">
                       <Button variant="outline" className="cursor-pointer mb-2" asChild disabled={logoUploading}>
-                        <span><Upload className="w-4 h-4 mr-2" />{logoUploading ? 'Uploading...' : 'Upload Logo'}</span>
+                        <span><Upload className="w-4 h-4 mr-2" />{logoUploading ? 'Se încarcă...' : 'Încarcă logo'}</span>
                       </Button>
                     </label>
-                    <p className="text-xs text-muted-foreground">PNG, JPG or WEBP. Max 5MB. Recommended 400×400px.</p>
+                    <p className="text-xs text-muted-foreground">PNG, JPG sau WEBP. Maximum 5 MB. Recomandat 400×400 px.</p>
                     {logoPreview && (
                       <button onClick={() => { setLogoPreview(null); setLogo(null) }} className="text-xs text-destructive hover:underline mt-1 block">Șterge logo</button>
                     )}
@@ -560,15 +560,15 @@ export default function BrandSettingsPage() {
 
               {/* Brand Info */}
               <div className="bu-card bu-card-pad">
-                <h2 className="font-bold text-lg mb-5">Brand Information</h2>
+                <h2 className="font-bold text-lg mb-5">Informații despre brand</h2>
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium mb-2">Brand Name *</label>
+                      <label className="block text-sm font-medium mb-2">Numele brandului *</label>
                       <Input value={brandName} onChange={e => setBrandName(e.target.value)} placeholder="Numele brandului tău" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">Industry *</label>
+                      <label className="block text-sm font-medium mb-2">Industrie *</label>
                       <select value={industry} onChange={e => setIndustry(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
                         <option value="">Selectează industria</option>
                         {BRAND_INDUSTRIES.map(i => <option key={i} value={i}>{i}</option>)}
@@ -584,7 +584,7 @@ export default function BrandSettingsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">Country</label>
+                      <label className="block text-sm font-medium mb-2">Țară</label>
                       <select value={country} onChange={e => setCountry(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
                         <option value="">Selectează țara</option>
                         {COUNTRIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -596,11 +596,11 @@ export default function BrandSettingsPage() {
                       <label className="block text-sm font-medium mb-2">Website</label>
                       <div className="relative">
                         <Link2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input className="pl-9" type="url" placeholder="https://yourbrand.com" value={website} onChange={e => setWebsite(e.target.value)} />
+                        <Input className="pl-9" type="url" placeholder="https://brandultau.ro" value={website} onChange={e => setWebsite(e.target.value)} />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">Phone</label>
+                      <label className="block text-sm font-medium mb-2">Telefon</label>
                       <div className="relative">
                         <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input className="pl-9" placeholder="+40 712 345 678" value={phone} onChange={e => setPhone(e.target.value)} />
@@ -608,7 +608,7 @@ export default function BrandSettingsPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Brand Description</label>
+                    <label className="block text-sm font-medium mb-2">Descrierea brandului</label>
                     <textarea
                       rows={4}
                       maxLength={600}
@@ -631,7 +631,7 @@ export default function BrandSettingsPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium mb-2 flex items-center gap-1"><Globe className="w-3.5 h-3.5" /> Language</label>
+                      <label className="block text-sm font-medium mb-2 flex items-center gap-1"><Globe className="w-3.5 h-3.5" /> Limbă</label>
                       <select value={language} onChange={e => setLanguage(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
                         <option value="en">Engleză</option>
                         <option value="ro">Română</option>
@@ -642,7 +642,7 @@ export default function BrandSettingsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">Currency</label>
+                      <label className="block text-sm font-medium mb-2">Monedă</label>
                       <select value={currency} onChange={e => setCurrency(e.target.value)} className="w-full px-3 py-2 border border-input rounded-md bg-background text-sm">
                         <option value="EUR">EUR (€)</option>
                         <option value="USD">USD ($)</option>
@@ -655,7 +655,7 @@ export default function BrandSettingsPage() {
                 </div>
                 <div className="bs-save">
                   <Button onClick={saveBrandInfo} disabled={saving} className="bg-gradient-to-r from-primary to-accent">
-                    {saving ? 'Saving...' : 'Save Changes'}
+                    {saving ? 'Se salvează...' : 'Salvează modificările'}
                   </Button>
                 </div>
               </div>
@@ -698,10 +698,10 @@ export default function BrandSettingsPage() {
 
               {/* Export */}
               <div className="bu-card bu-card-pad">
-                <h2 className="font-bold text-lg mb-2 flex items-center gap-2"><Download className="w-5 h-5" /> Export Data</h2>
+                <h2 className="font-bold text-lg mb-2 flex items-center gap-2"><Download className="w-5 h-5" /> Exportă datele</h2>
                 <p className="text-sm text-muted-foreground mb-4">Descarcă toate datele brandului și campaniile ca fișier JSON.</p>
                 <Button variant="outline" onClick={handleExportData}>
-                  <Download className="w-4 h-4 mr-2" /> Export Data
+                  <Download className="w-4 h-4 mr-2" /> Exportă datele
                 </Button>
               </div>
             </>
@@ -710,14 +710,14 @@ export default function BrandSettingsPage() {
           {/* NOTIFICATIONS */}
           {activeTab === 'notifications' && (
             <div className="bu-card bu-card-pad">
-              <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Bell className="w-5 h-5" /> Notification Preferences</h2>
+              <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Bell className="w-5 h-5" /> Preferințe notificări</h2>
               <p className="text-sm text-muted-foreground mb-5">Alege despre ce vrei să fii notificat.</p>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Channels</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Canale</p>
               <div className="divide-y divide-border mb-5">
                 <SettingRow label="Notificări Email" description="Primește notificări prin email" checked={notifications.email_notifications} onChange={v => setNotifications(p => ({ ...p, email_notifications: v }))} />
                   <PushToggle />
               </div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Campaign Activity</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Activitate campanii</p>
               <div className="divide-y divide-border">
                 <SettingRow label="Actualizări Campanii" description="Modificări de status pe campaniile tale" checked={notifications.campaign_updates} onChange={v => setNotifications(p => ({ ...p, campaign_updates: v }))} />
                 <SettingRow label="Aplicații Primite" description="Când un influencer aplică la campania ta" checked={notifications.application_received} onChange={v => setNotifications(p => ({ ...p, application_received: v }))} />
@@ -728,7 +728,7 @@ export default function BrandSettingsPage() {
               </div>
               <div className="bs-save">
                 <Button onClick={() => saveSection('notifications')} disabled={saving} className="bg-gradient-to-r from-primary to-accent">
-                  {saving ? 'Saving...' : 'Save Preferences'}
+                  {saving ? 'Se salvează...' : 'Salvează preferințele'}
                 </Button>
               </div>
             </div>
@@ -737,7 +737,7 @@ export default function BrandSettingsPage() {
           {/* PRIVACY */}
           {activeTab === 'privacy' && (
             <div className="bu-card bu-card-pad">
-              <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Shield className="w-5 h-5" /> Privacy Settings</h2>
+              <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Shield className="w-5 h-5" /> Setări de confidențialitate</h2>
               <p className="text-sm text-muted-foreground mb-5">Controlează cum apare brandul tău influencerilor.</p>
               <div className="divide-y divide-border">
                 <SettingRow label="Profil Brand Public" description="Pagina brandului tău este vizibilă influencerilor" checked={privacy.profile_public} onChange={v => setPrivacy(p => ({ ...p, profile_public: v }))} />
@@ -747,7 +747,7 @@ export default function BrandSettingsPage() {
               </div>
               <div className="bs-save">
                 <Button onClick={() => saveSection('privacy')} disabled={saving} className="bg-gradient-to-r from-primary to-accent">
-                  {saving ? 'Saving...' : 'Save Settings'}
+                  {saving ? 'Se salvează...' : 'Salvează setările'}
                 </Button>
               </div>
             </div>
@@ -757,33 +757,33 @@ export default function BrandSettingsPage() {
           {activeTab === 'security' && (
             <>
               <div className="bu-card bu-card-pad">
-                <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Mail className="w-5 h-5" /> Change Email</h2>
+                <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Mail className="w-5 h-5" /> Schimbă emailul</h2>
                 <p className="text-sm text-muted-foreground mb-5">Un link de confirmare va fi trimis la noul tău email.</p>
-                {emailSuccess && <div className="bs-msg mb-4" style={{ background: "#dcf5ec", color: "#14532d" }}><CheckCircle className="w-4 h-4" /> Confirmation email sent! Check your inbox.</div>}
+                {emailSuccess && <div className="bs-msg mb-4" style={{ background: "#dcf5ec", color: "#14532d" }}><CheckCircle className="w-4 h-4" /> Ți-am trimis emailul de confirmare. Verifică-ți inboxul.</div>}
                 {emailError && <div className="bs-msg mb-4" style={{ background: "#fde8e6", color: "#b42318" }}><AlertCircle className="w-4 h-4" /> {emailError}</div>}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-2">Current Email</label>
+                    <label className="block text-sm font-medium mb-2">Emailul actual</label>
                     <Input value={email} disabled className="bg-muted text-muted-foreground" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Email Nou</label>
-                    <Input type="email" placeholder="new@brand.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
+                    <Input type="email" placeholder="nou@brand.ro" value={newEmail} onChange={e => setNewEmail(e.target.value)} />
                   </div>
                   <Button onClick={handleChangeEmail} disabled={emailSaving || !newEmail} className="bg-gradient-to-r from-primary to-accent">
-                    {emailSaving ? 'Sending...' : 'Update Email'}
+                    {emailSaving ? 'Se trimite...' : 'Schimbă emailul'}
                   </Button>
                 </div>
               </div>
 
               <div className="bu-card bu-card-pad">
-                <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Lock className="w-5 h-5" /> Change Password</h2>
-                <p className="text-sm text-muted-foreground mb-5">Use a strong password with at least 8 characters, uppercase, numbers and special characters.</p>
-                {passwordSuccess && <div className="bs-msg mb-4" style={{ background: "#dcf5ec", color: "#14532d" }}><CheckCircle className="w-4 h-4" /> Password changed successfully!</div>}
+                <h2 className="font-bold text-lg mb-1 flex items-center gap-2"><Lock className="w-5 h-5" /> Schimbă parola</h2>
+                <p className="text-sm text-muted-foreground mb-5">Folosește o parolă puternică: minimum 8 caractere, cu litere mari, cifre și caractere speciale.</p>
+                {passwordSuccess && <div className="bs-msg mb-4" style={{ background: "#dcf5ec", color: "#14532d" }}><CheckCircle className="w-4 h-4" /> Parola a fost schimbată.</div>}
                 {passwordError && <div className="bs-msg mb-4" style={{ background: "#fde8e6", color: "#b42318" }}><AlertCircle className="w-4 h-4" /> {passwordError}</div>}
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium mb-2">Current Password</label>
+                    <label className="block text-sm font-medium mb-2">Parola actuală</label>
                     <div className="relative">
                       <Input type={showCurrentPw ? 'text' : 'password'} placeholder="••••••••" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="pr-10" />
                       <button type="button" onClick={() => setShowCurrentPw(p => !p)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
@@ -807,7 +807,7 @@ export default function BrandSettingsPage() {
                     {confirmPassword && newPassword !== confirmPassword && <p className="text-xs text-destructive mt-1">Parolele nu se potrivesc</p>}
                   </div>
                   <Button onClick={handleChangePassword} disabled={passwordSaving || !currentPassword || !newPassword || !confirmPassword} className="bg-gradient-to-r from-primary to-accent">
-                    {passwordSaving ? 'Updating...' : 'Update Password'}
+                    {passwordSaving ? 'Se actualizează...' : 'Schimbă parola'}
                   </Button>
                 </div>
               </div>
@@ -937,19 +937,19 @@ export default function BrandSettingsPage() {
           {/* DANGER ZONE */}
           {activeTab === 'danger' && (
             <div className="bu-card bu-card-pad" style={{ borderColor: "#f3c9c4" }}>
-              <h2 className="font-bold text-lg mb-1 text-destructive flex items-center gap-2"><Trash2 className="w-5 h-5" /> Danger Zone</h2>
+              <h2 className="font-bold text-lg mb-1 text-destructive flex items-center gap-2"><Trash2 className="w-5 h-5" /> Zonă periculoasă</h2>
               <p className="text-sm text-muted-foreground mb-6">Aceste acțiuni sunt ireversibile. Te rugăm să procedezi cu atenție.</p>
               <div className="space-y-4">
                 <div className="bs-dr p-4 border border-border rounded-xl">
                   <div>
-                    <p className="font-medium text-sm">Pausează Toate Campaniile</p>
-                    <p className="text-xs text-muted-foreground">Pausează temporar toate campaniile active</p>
+                    <p className="font-medium text-sm">Pune pe pauză toate campaniile</p>
+                    <p className="text-xs text-muted-foreground">Pune temporar pe pauză toate campaniile active</p>
                   </div>
                   <Button variant="outline" size="sm" onClick={async () => {
                     const supabase = createClient()
                     await supabase.from('campaigns').update({ status: 'PAUSED' }).eq('brand_id', brandId).eq('status', 'ACTIVE')
                     showSuccess()
-                  }}>Pausează Tot</Button>
+                  }}>Pauză la tot</Button>
                 </div>
                 <div className="bs-dr p-4 border border-border rounded-xl">
                   <div>

@@ -55,7 +55,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
     const sb = createClient()
     sb.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      sb.from('brands').select('name, industry, logo, credits_balance, onboarding_done').eq('user_id', user.id).single()
+      sb.from('brands').select('name, industry, logo, credits_balance').eq('user_id', user.id).single()
         .then(({ data }) => {
           if (data) setProfile({
             name: data.name || 'Brand',
@@ -63,9 +63,8 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
             logo: data.logo || null,
             credits_balance: data.credits_balance ?? 0,
           })
-          if (data && data.onboarding_done === false && !window.location.pathname.startsWith('/brand/onboarding')) {
-            router.replace('/brand/onboarding')
-          }
+          // Brandurile nu mai sunt trimise pe /brand/onboarding (era o copie veche a Setărilor, în engleză).
+          // Ce mai au de completat apare pe Acasă, la „De făcut acum”.
         })
     })
   }, [])

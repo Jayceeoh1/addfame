@@ -831,7 +831,8 @@ export default function CampaignsPage() {
               const expired = days < 0
               const urgent = days >= 0 && days <= 3
               const img = coverImg(c)
-              const slotsLeft = c.max_influencers ? c.max_influencers - (c.current_influencers || 0) : null
+              const slotsLeft = c.max_influencers ? Math.max(0, c.max_influencers - (c.current_influencers || 0)) : null
+              const full = slotsLeft === 0 && !applied
 
               return (
                 <div
@@ -892,8 +893,8 @@ export default function CampaignsPage() {
                       <span className="iu-muted iu-xs iu-row" style={{ gap: 5, minWidth: 0 }}>
                         {c.countries?.length > 0 && <><Globe size={13} /> {c.countries.slice(0, 2).join(', ')}</>}
                       </span>
-                      <span className={`iu-btn ${applied ? '' : 'p'}`} style={{ minHeight: 44 }}>
-                        {applied ? 'Vezi detalii' : 'Aplică'} <ArrowRight size={14} />
+                      <span className={`iu-btn ${applied || full ? '' : 'p'}`} style={{ minHeight: 44, ...(full ? { color: '#8783a8' } : {}) }}>
+                        {applied ? 'Vezi detalii' : full ? 'Locuri ocupate' : 'Aplică'} <ArrowRight size={14} />
                       </span>
                     </div>
                   </div>
@@ -949,7 +950,8 @@ export default function CampaignsPage() {
               {filteredBarter.map((c, i) => {
                 const days = daysLeft(c.deadline)
                 const urgent = days >= 0 && days <= 3
-                const slotsLeft = (c.max_influencers ?? 0) - (c.current_influencers ?? 0)
+                const slotsLeft = Math.max(0, (c.max_influencers ?? 0) - (c.current_influencers ?? 0))
+                const full = (c.max_influencers ?? 0) > 0 && slotsLeft === 0
                 const pct = Math.round(((c.current_influencers || 0) / (c.max_influencers || 1)) * 100)
                 const isClosed = c.registrations_open === false || (() => {
                   if (!c.registration_opened_at) return false
@@ -969,8 +971,8 @@ export default function CampaignsPage() {
                       {img && <i className="shade" />}
                       {!img && <i className="blob" />}
                       <span className="cm-tchip" style={{ zIndex: 1 }}>Free Offer · Barter</span>
-                      {isClosed ? (
-                        <span className="iu-chip" style={{ background: '#f0eff7', color: '#4a4770', zIndex: 1 }}>Înscrieri închise</span>
+                      {isClosed || full ? (
+                        <span className="iu-chip" style={{ background: '#f0eff7', color: '#4a4770', zIndex: 1 }}>{isClosed ? 'Înscrieri închise' : 'Locuri ocupate'}</span>
                       ) : urgent ? (
                         <span className="iu-chip" style={{ background: '#fff1e6', color: '#9a4206', zIndex: 1 }}>{days === 0 ? 'Ultima zi de înscriere' : `Înscrieri: ${days} ${days === 1 ? 'zi' : 'zile'}`}</span>
                       ) : null}
@@ -1019,8 +1021,8 @@ export default function CampaignsPage() {
 
                       <div className="cm-foot">
                         <span />
-                        <span className={`iu-btn ${isClosed ? '' : 'p'}`} style={{ minHeight: 44, ...(isClosed ? { color: '#8783a8', cursor: 'not-allowed' } : {}) }}>
-                          {isClosed ? 'Înscrieri închise' : <>Vezi oferta <ArrowRight size={14} /></>}
+                        <span className={`iu-btn ${isClosed || full ? '' : 'p'}`} style={{ minHeight: 44, ...(isClosed || full ? { color: '#8783a8', cursor: 'not-allowed' } : {}) }}>
+                          {isClosed ? 'Înscrieri închise' : full ? 'Locuri ocupate' : <>Vezi oferta <ArrowRight size={14} /></>}
                         </span>
                       </div>
                     </div>
@@ -1199,16 +1201,25 @@ export default function CampaignsPage() {
                       </div>
                     )}
 
-                    <button
-                      className="btn-apply"
-                      onClick={handleApply}
-                      disabled={actionLoading === selected.id}
-                    >
-                      {actionLoading === selected.id
-                        ? <><div className="w-4 h-4 border-2 border-white border-opacity-40 border-t-white rounded-full animate-spin" />Se trimite…</>
-                        : <>Trimite aplicația <ArrowRight className="w-4 h-4" /></>
-                      }
-                    </button>
+                    {(() => {
+                      // Campanie plină: serverul refuză oricum aplicația, așa că nu mai lăsăm butonul activ.
+                      const full = (selected.max_influencers ?? 0) > 0 && (selected.current_influencers ?? 0) >= (selected.max_influencers ?? 0)
+                      return (
+                        <button
+                          className="btn-apply"
+                          onClick={handleApply}
+                          disabled={full || actionLoading === selected.id}
+                          style={full ? { background: '#e7e5f0', color: '#6b6890', boxShadow: 'none', cursor: 'not-allowed' } : undefined}
+                        >
+                          {full
+                            ? 'Nu mai sunt locuri libere'
+                            : actionLoading === selected.id
+                              ? <><div className="w-4 h-4 border-2 border-white border-opacity-40 border-t-white rounded-full animate-spin" />Se trimite…</>
+                              : <>Trimite aplicația <ArrowRight className="w-4 h-4" /></>
+                          }
+                        </button>
+                      )
+                    })()}
                   </div>
                 </>
               )}

@@ -21,14 +21,19 @@ export async function GET(req: NextRequest) {
     const minFollowers = Math.max(0, parseInt(sp.get('min_followers') || '0', 10) || 0)
 
     const admin = createAdminClient()
-    const { data, error } = await admin
-      .from('influencers')
-      .select('niches, platforms, instagram_connected, ig_followers, tt_followers, instagram_followers')
-      .eq('approval_status', 'approved')
-      .limit(5000)
-    if (error) return NextResponse.json({ error: 'Eroare la numărare' }, { status: 500 })
-
-    const rows = data || []
+    // Supabase dă cel mult 1000 de rânduri pe cerere, așa că luăm creatorii pe pagini.
+    const rows: any[] = []
+    for (let from = 0; from < 50000; from += 1000) {
+      const { data, error } = await admin
+        .from('influencers')
+        .select('id, niches, platforms, instagram_connected, ig_followers, tt_followers, instagram_followers')
+        .eq('approval_status', 'approved')
+        .order('id')
+        .range(from, from + 999)
+      if (error) return NextResponse.json({ error: 'Eroare la numărare' }, { status: 500 })
+      rows.push(...(data || []))
+      if (!data || data.length < 1000) break
+    }
     const byTier: Record<string, number> = Object.fromEntries(TIERS.map(t => [t.key, 0]))
     let noTier = 0
     let eligible = 0
