@@ -30,3 +30,16 @@ describe('numele lecțiilor', () => {
     expect(lessonName(1, 'Creator de încredere').prefix).toBe('Lecția 1 · ')
   })
 })
+
+import { rollGift, eventDays, roToday, GIFTS } from '@/lib/shake-tree'
+describe('Scutură bradul', () => {
+  it('cadoul e mereu între 5 și 35', () => {
+    for (let k = 0; k < 1000; k++) { const p = rollGift(k / 1000); expect(p).toBeGreaterThanOrEqual(5); expect(p).toBeLessThanOrEqual(35) }
+    expect(rollGift(0)).toBe(5); expect(rollGift(0.9999)).toBe(35)
+    expect(GIFTS.reduce((s, g) => s + g.weight, 0)).toBe(100)
+  })
+  it('zilele evenimentului', () => {
+    expect(eventDays('2026-12-15', '2026-12-21')).toHaveLength(7)
+    expect(roToday(new Date('2026-12-14T22:30:00Z'))).toBe('2026-12-15')
+  })
+})
