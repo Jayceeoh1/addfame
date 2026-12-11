@@ -47,7 +47,15 @@ export default function LectiePage() {
   const doneUnits = screen === 'learn' ? p : screen === 'quiz' ? pages.length + i : totalUnits
   const pct = totalUnits ? Math.round(Math.min(1, (doneUnits + (screen === 'result' ? 0 : 1)) / totalUnits) * 100) : 0
 
-  function top() { try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch { /* ok */ } }
+  // Pagina nouă începe de sus. Conținutul se derulează în <main> din layout (nu în fereastră),
+  // așa că îl ducem pe acela sus, după ce s-a afișat pagina nouă.
+  function top() {
+    const go = () => {
+      try { document.querySelectorAll('main').forEach(m => { m.scrollTop = 0 }) } catch { /* ok */ }
+      try { window.scrollTo(0, 0) } catch { /* ok */ }
+    }
+    go(); try { requestAnimationFrame(go) } catch { /* ok */ }
+  }
   function nextPage() { if (p < pages.length - 1) { setP(p + 1); top() } else startQuiz() }
   function prevPage() { if (p > 0) { setP(p - 1); top() } }
   function startQuiz() { setAnswers([]); setChecks({}); setI(0); setRes(null); setMsg(null); setScreen('quiz'); top() }
