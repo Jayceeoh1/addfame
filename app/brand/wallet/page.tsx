@@ -318,7 +318,7 @@ function BrandWalletPageInner() {
         .bw-inv { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #e5e3f3; background: #fff; color: #4423c4; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .bw-inv:hover { background: #f7f4ff; border-color: #c9b9fb; }
         .bw-inv.muted { color: #6a6690; }
-        .bw-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 70; background: #14123a; color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 13.5px; font-weight: 600; box-shadow: 0 18px 40px -16px rgba(20,18,58,.6); max-width: calc(100vw - 32px); }
+        .bw-toast { position: fixed; left: 50%; bottom: calc(24px + var(--af-tabbar, env(safe-area-inset-bottom, 0px))); transform: translateX(-50%); z-index: 70; background: #14123a; color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 13.5px; font-weight: 600; box-shadow: 0 18px 40px -16px rgba(20,18,58,.6); max-width: calc(100vw - 32px); }
 
         /* ── Fereastra de încărcare: centrată pe desktop, foaie de jos pe telefon ── */
         .tp-ov { position: fixed; inset: 0; z-index: 60; background: rgba(20,18,58,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 20px; }

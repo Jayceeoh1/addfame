@@ -20,7 +20,7 @@ export default function AdminFloatingButton() {
       href="/admin"
       style={{
         position: 'fixed',
-        bottom: 24,
+        bottom: 'calc(24px + var(--af-tabbar, 0px))',
         right: 24,
         zIndex: 9999,
         width: 52,

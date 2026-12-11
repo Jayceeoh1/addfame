@@ -70,7 +70,7 @@ function AIAssistant() {
           title="AddFame Chat"
           style={{
             position: 'fixed',
-            bottom: 24,
+            bottom: 'calc(24px + var(--af-tabbar, 0px))',
             right: 24,
             zIndex: 30,
             background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)',
@@ -98,7 +98,7 @@ function AIAssistant() {
       {open && (
         <div
           className="fixed z-50 overflow-hidden shadow-2xl flex flex-col"
-          style={{ bottom: 88, right: 24, width: 'min(320px, calc(100vw - 48px))', height: 'min(440px, calc(100vh - 120px))', borderRadius: 24, border: '1.5px solid #f0f0f0', background: 'white' }}
+          style={{ bottom: 'calc(88px + var(--af-tabbar, 0px))', right: 24, width: 'min(320px, calc(100vw - 48px))', height: 'min(440px, calc(100vh - 120px))', borderRadius: 24, border: '1.5px solid #f0f0f0', background: 'white' }}
         >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 flex-shrink-0"

@@ -8,6 +8,8 @@ import { NotificationsBell } from '@/components/shared/notifications-bell'
 import { fontVars } from '@/lib/fonts'
 import './brand-ui.css'
 import AdminFloatingButton from '@/components/AdminFloatingButton'
+import BrandTabBar from '@/components/brand/BrandTabBar'
+import { useIsNativeApp } from '@/lib/native-app'
 import { ShieldCheck,
   LayoutDashboard, Briefcase, Users, MessageSquare,
   Wallet, Settings, LogOut, Menu, X, Zap, ChevronRight, Shield, Calendar, BarChart2
@@ -33,6 +35,9 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
   const [profile, setProfile] = useState<{ name: string; industry: string; logo: string | null; credits_balance: number } | null>(null)
   const pathname = usePathname()
   const router = useRouter()
+  // În aplicația de telefon meniul lateral e înlocuit de bara de jos.
+  const nativeApp = useIsNativeApp()
+  const showTabs = nativeApp && mobile
 
   useEffect(() => {
     const check = () => {
@@ -185,7 +190,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <header className="h-16 bg-white flex-shrink-0 flex items-center justify-between px-5 gap-4" style={{ borderBottom: '1.5px solid #f0f0f0' }}>
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            {(!open || mobile) && (
+            {(!open || mobile) && !showTabs && (
               <button className="icon-btn flex-shrink-0" onClick={() => setOpen(true)}>
                 <Menu className="w-4 h-4" />
               </button>
@@ -214,6 +219,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
         <main className="flex-1 overflow-y-auto" style={{ background: '#f6f6fc' }}>
           {children}
         </main>
+        {showTabs && <BrandTabBar />}
         <AdminFloatingButton />
       </div>
     </div>

@@ -138,7 +138,7 @@ const IF_CSS = `
 .if-sel.sm{width:auto;height:42px;max-width:100%}
 .if-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media(max-width:767px){.if-filters{grid-template-columns:minmax(0,1fr)}}
-.if-toast{position:fixed;bottom:20px;right:16px;left:16px;margin-left:auto;max-width:420px;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:700;box-shadow:0 18px 40px -18px rgba(20,18,58,.4)}
+.if-toast{position:fixed;bottom:calc(20px + var(--af-tabbar, 0px));right:16px;left:16px;margin-left:auto;max-width:420px;z-index:60;display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:700;box-shadow:0 18px 40px -18px rgba(20,18,58,.4)}
 .if-sheet{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(20,18,58,.45)}
 .if-sheet>div{background:#fff;border-radius:24px 24px 0 0;padding:16px 16px 28px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
 .if-opt{width:100%;display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1.5px solid #e5e3f3;background:#fff;text-align:left;cursor:pointer;font-family:inherit;color:#14123a;min-height:44px}
