@@ -6,6 +6,7 @@ import { GraduationCap, Plus, ChevronUp, ChevronDown, Trash2, Eye, RefreshCw } f
 import AcademyPeople from '@/components/admin/AcademyPeople'
 import AcademyMembers from '@/components/admin/AcademyMembers'
 import AcademyFunnel from '@/components/admin/AcademyFunnel'
+import AcademyAssistant from '@/components/admin/AcademyAssistant'
 import ChapterEditor, { ImageField } from '@/components/admin/ChapterEditor'
 import { adminAcademy, adminSaveLesson, adminDeleteLesson, adminMoveLesson } from '@/app/actions/academy'
 import { parseQuestionsText, passNeeded, videoEmbed, TIERS, TIER_ORDER, type AcademyLesson, type AcademyQuestion, type AcademyStep } from '@/lib/academy'
@@ -36,7 +37,7 @@ export default function AdminAcademiePage() {
   const [importOpen, setImportOpen] = useState(false)
   const [importText, setImportText] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
-  const [tab, setTab] = useState<'people' | 'lessons' | 'members' | 'stats'>('people')
+  const [tab, setTab] = useState<'people' | 'lessons' | 'members' | 'stats' | 'assistant'>('people')
 
   async function load(keep?: string | null) {
     setLoading(true); setErr('')
@@ -154,7 +155,7 @@ export default function AdminAcademiePage() {
       {err && <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm font-semibold mb-3">{err}</div>}
 
       <div role="tablist" style={{ display: 'flex', gap: 6, marginBottom: 14, borderBottom: '1px solid #e8e5f3' }}>
-        {([['people', 'Creatori'], ['lessons', 'Lecții'], ['members', '🎓 Academy Members'], ['stats', '📊 Statistici']] as const).map(([k, label]) => (
+        {([['people', 'Creatori'], ['lessons', 'Lecții'], ['members', '🎓 Academy Members'], ['stats', '📊 Statistici'], ['assistant', '✦ Asistent AI']] as const).map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             style={{ height: 42, padding: '0 14px', border: 0, background: 'none', font: 'inherit', fontWeight: 800, fontSize: 14, cursor: 'pointer', color: tab === k ? '#5b2fd0' : '#6b6890', borderBottom: `3px solid ${tab === k ? '#5b2fd0' : 'transparent'}`, marginBottom: -1 }}>{label}</button>
         ))}
@@ -163,6 +164,7 @@ export default function AdminAcademiePage() {
       {tab === 'people' && <AcademyPeople onChange={() => load(selId)} />}
       {tab === 'members' && <AcademyMembers />}
       {tab === 'stats' && <AcademyFunnel />}
+      {tab === 'assistant' && <AcademyAssistant />}
 
       <div style={{ display: tab === 'lessons' ? 'flex' : 'none', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
         <div className="bg-white border rounded-2xl" style={{ flex: '1 1 280px', minWidth: 0, padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
