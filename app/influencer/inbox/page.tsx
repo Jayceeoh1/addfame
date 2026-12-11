@@ -290,7 +290,7 @@ function InboxContent() {
   return (
     <div className="iu ib">
       <style>{`
-        .ib.iu { height: calc(100dvh - 64px - var(--af-kb, 0px)); max-width: 1400px; padding: 24px 28px 28px; gap: 16px; box-sizing: border-box; overflow: hidden; }
+        .ib.iu { height: calc(100dvh - 64px - var(--af-kb, 0px) - var(--af-tabbar, 0px)); max-width: 1400px; padding: 24px 28px 28px; gap: 16px; box-sizing: border-box; overflow: hidden; }
         .ib-wrap { flex: 1; min-height: 0; display: flex; overflow: hidden; }
         .ib-list { width: 340px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #e5e3f3; min-height: 0; }
         .ib-lhead { padding: 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #eeecf7; }
@@ -323,7 +323,7 @@ function InboxContent() {
         @keyframes ibspin { to { transform: rotate(360deg); } }
         .ib-empty { text-align: center; padding: 48px 20px; }
         @media (max-width: 767px) {
-          .ib.iu { padding: 0; gap: 0; height: calc(100dvh - 64px - var(--af-kb, 0px)); }
+          .ib.iu { padding: 0; gap: 0; height: calc(100dvh - 64px - var(--af-kb, 0px) - var(--af-tabbar, 0px)); }
           .ib-title { padding: 18px 16px 12px; }
           .ib-wrap { border-radius: 0; border: 0; border-top: 1px solid #e5e3f3; }
           .ib-list { width: 100%; border-right: 0; }

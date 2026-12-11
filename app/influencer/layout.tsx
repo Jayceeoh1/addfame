@@ -18,6 +18,7 @@ import './influencer-ui.css'
 import { WITHDRAWALS_PAUSED, WALLET_HIDDEN } from '@/lib/withdrawals-config'
 import { ACADEMY_PRICE_RON } from '@/lib/academy-member'
 import { useIsNativeApp } from '@/lib/native-app'
+import InfluencerTabBar from '@/components/influencer/InfluencerTabBar'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js'
 
@@ -92,6 +93,8 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
   const pathname = usePathname()
   const router = useRouter()
   const nativeApp = useIsNativeApp()
+  // În aplicația de telefon meniul lateral e înlocuit de bara de jos.
+  const showTabs = nativeApp && mobile
 
   // Badge modal state
   const [badgeModal, setBadgeModal] = useState<null | 'choose' | 'wallet_confirm' | 'bank_form' | 'bank_instructions' | 'stripe_card' | 'success'>(null)
@@ -446,7 +449,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <header className="h-16 bg-white flex-shrink-0 flex items-center justify-between px-5 gap-4" style={{ borderBottom: '1.5px solid #f0f0f0' }}>
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            {(!open || mobile) && (
+            {(!open || mobile) && !showTabs && (
               <button className="icon-btn flex-shrink-0" onClick={() => setOpen(true)}>
                 <Menu className="w-4 h-4" />
               </button>
@@ -491,6 +494,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
           {children}
       <PWAInstallModal />
         </main>
+        {showTabs && <InfluencerTabBar />}
       <AdminFloatingButton />
       </div>
 

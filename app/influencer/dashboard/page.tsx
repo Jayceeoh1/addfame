@@ -20,6 +20,7 @@ import AcademyBannerCard from '@/components/influencer/AcademyBannerCard'
 import Quiz1DecCard from '@/components/influencer/Quiz1DecCard'
 import FeaturedCampaignCard from '@/components/influencer/FeaturedCampaignCard'
 import WhatsAppOptInCard from '@/components/influencer/WhatsAppOptInCard'
+import { useIsNativeApp } from '@/lib/native-app'
 
 function TikTokIcon({ className }: { className?: string }) {
   return (
@@ -105,7 +106,7 @@ function FeedbackButton({ userId }: { userId: string | null }) {
       <button
         onClick={() => setOpen(true)}
         style={{
-          position: 'fixed', bottom: 80, right: 16, zIndex: 30,
+          position: 'fixed', bottom: 'calc(16px + var(--af-tabbar, 64px))', right: 16, zIndex: 30,
           background: existing ? '#ede9fe' : 'linear-gradient(135deg,#7040f0,#9030f0)',
           color: existing ? '#7c3aed' : 'white',
           border: 'none', borderRadius: 99, padding: '8px 14px',
@@ -195,6 +196,8 @@ function FeedbackButton({ userId }: { userId: string | null }) {
 }
 
 export default function InfluencerDashboard() {
+  // În aplicația de telefon: cardul „Ce ai de făcut acum” și fără „Acces rapid” (îl înlocuiește bara de jos).
+  const nativeApp = useIsNativeApp()
   const [profile, setProfile] = useState<any>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [referrals, setReferrals] = useState<any[]>([])
@@ -624,6 +627,26 @@ export default function InfluencerDashboard() {
         </Link>
       </section>
 
+      {/* CE AI DE FĂCUT ACUM — doar în aplicație: cel mai urgent pas, mare, sus */}
+      {nativeApp && todos.length > 0 && (() => {
+        const t = todos[0]
+        const more = todos.length - 1
+        return (
+          <section style={{ background: t.danger ? '#7a1d16' : '#14123a', color: '#fff', borderRadius: 22, padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: t.danger ? '#ffc9c2' : '#b9b4ff' }}>Ce ai de făcut acum</span>
+              {t.hot && <span style={{ fontSize: 11, fontWeight: 800, color: '#ffd27a', background: 'rgba(255,210,122,.14)', padding: '4px 9px', borderRadius: 999 }}>urgent</span>}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <b style={{ fontSize: 20, lineHeight: 1.2, fontWeight: 800 }}>{t.title}</b>
+              {t.sub && <span style={{ fontSize: 13.5, color: '#d6d3f0', lineHeight: 1.4 }}>{t.sub}</span>}
+            </div>
+            <Link href={t.href} style={{ height: 48, borderRadius: 14, background: '#fff', color: '#14123a', textDecoration: 'none', fontWeight: 800, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{t.cta}</Link>
+            {more > 0 && <span style={{ fontSize: 12.5, color: '#a9a5d0' }}>+ încă {more === 1 ? 'un lucru' : `${more} lucruri`} mai jos, la „Urmează pentru tine”</span>}
+          </section>
+        )
+      })()}
+
       {/* BANDA CÂȘTIGURI */}
       <section className={`cd-band ${WALLET_HIDDEN ? 'no-wallet' : ''}`}>
         <span className="cd-band-glow" aria-hidden="true" />
@@ -701,7 +724,7 @@ export default function InfluencerDashboard() {
               </div>
             ) : (
               <ol className="cd-todo">
-                {todos.slice(0, 6).map(t => (
+                {(nativeApp ? todos.slice(1, 7) : todos.slice(0, 6)).map(t => (
                   <li key={t.key} className={t.danger ? 'hot danger' : t.hot ? 'hot' : ''}>
                     {t.icon
                       ? <span className="cd-mark" style={{ width: 46, height: 46, background: '#f0eff7', color: '#4a4770' }}><t.icon className="w-5 h-5" /></span>
@@ -934,7 +957,7 @@ export default function InfluencerDashboard() {
       )}
 
       {/* Acces rapid — doar pe telefon */}
-      <nav className="cd-quick" aria-label="Acces rapid">
+      {!nativeApp && <nav className="cd-quick" aria-label="Acces rapid">
         {[
           { icon: Search, label: 'Campanii', href: '/influencer/campaigns' },
           ...(WALLET_HIDDEN ? [] : [{ icon: Wallet, label: 'Portofel', href: '/influencer/wallet' }]),
@@ -947,7 +970,7 @@ export default function InfluencerDashboard() {
             <ChevronRight className="w-4 h-4" style={{ marginLeft: 'auto', color: '#a3a0bf' }} />
           </Link>
         ))}
-      </nav>
+      </nav>}
 
       <FeedbackButton userId={userId} />
     </div>
