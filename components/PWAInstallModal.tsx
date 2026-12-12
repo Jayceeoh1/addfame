@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { X, Share, MoreVertical, Plus, Download } from 'lucide-react'
 import { isNativeApp } from '@/lib/native-app'
-import { APP_STORE_URL } from '@/lib/app-links'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/lib/app-links'
 
 export default function PWAInstallModal() {
   const [show, setShow] = useState(false)
@@ -112,7 +112,7 @@ export default function PWAInstallModal() {
           </div>
 
           <h2 className="text-white font-black text-xl leading-tight">
-            {device === 'ios' ? 'AddFame e în App Store! 🚀' : 'Instalează aplicația! 🚀'}
+            {device === 'ios' ? 'AddFame e în App Store! 🚀' : 'AddFame e în Google Play! 🚀'}
           </h2>
           <p className="text-white/80 text-sm mt-1">
             Acces rapid, notificări instant, experiență nativă
@@ -127,8 +127,6 @@ export default function PWAInstallModal() {
               <p className="font-black text-gray-900 text-lg">Instalat cu succes!</p>
               <p className="text-sm text-gray-500 mt-1">Caută AddFame pe ecranul tău principal</p>
             </div>
-          ) : device === 'android' ? (
-            <AndroidSteps step={step} onInstall={installAndroid} hasBrowserPrompt={!!deferredPrompt} />
           ) : (
             <div className="text-center">
               <div className="text-5xl mb-3">📲</div>
@@ -143,16 +141,9 @@ export default function PWAInstallModal() {
                 className="flex-1 py-3 rounded-2xl text-sm font-bold text-gray-500 border-2 border-gray-200 hover:bg-gray-50 transition">
                 Poate mai târziu
               </button>
-              {device === 'android' && step === 1 && (
-                <button onClick={installAndroid}
-                  className="flex-1 py-3 rounded-2xl text-sm font-black text-white transition flex items-center justify-center gap-2"
-                  style={{ background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)' }}>
-                  <Download className="w-4 h-4" />
-                  Instalează
-                </button>
-              )}
-              {device === 'ios' && (
-                <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}
+              {/* Android: aplicația oficială din Google Play (înainte: instalare PWA din browser) */}
+              {(device === 'ios' || device === 'android') && (
+                <a href={device === 'ios' ? APP_STORE_URL : PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}
                   className="flex-1 py-3 rounded-2xl text-sm font-black text-white transition flex items-center justify-center gap-2"
                   style={{ background: 'linear-gradient(135deg,#2f6fe0, #5a35e6)' }}>
                   <Download className="w-4 h-4" />
