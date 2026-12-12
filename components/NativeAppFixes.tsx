@@ -26,14 +26,26 @@ export default function NativeAppFixes() {
     const vv = window.visualViewport
     let scrollTimer: ReturnType<typeof setTimeout> | undefined
 
+    let wasOpen = false
+
+    // Aducem câmpul activ în zona vizibilă doar dacă e ascuns (sub tastatură sau sus, sub bară).
+    // Înainte îl centram la fiecare mișcare a ecranului și ne „certam” cu iOS: pagina tremura.
     const revealFocused = () => {
       const el = document.activeElement
       if (!isEditable(el)) return
       clearTimeout(scrollTimer)
       scrollTimer = setTimeout(() => {
-        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }) } catch {}
+        try {
+          const r = el.getBoundingClientRect()
+          const visibleH = vv ? vv.height : window.innerHeight
+          if (r.top >= 56 && r.bottom <= visibleH - 16) return
+          el.scrollIntoView({ block: 'center' })
+        } catch {}
       }, 120)
     }
+
+    // Pagini fără derulare proprie (dashboard, mesaje): iOS le poate împinge în sus când apare tastatura.
+    const pageIsFixed = () => document.documentElement.scrollHeight <= window.innerHeight + 2
 
     const update = () => {
       if (!vv) return
@@ -42,11 +54,12 @@ export default function NativeAppFixes() {
       const open = kb > 80
       root.style.setProperty('--af-kb', open ? `${kb}px` : '0px')
       root.classList.toggle('af-kb-open', open)
-      if (open) {
-        // iOS poate deplasa pagina când apare tastatura; o readucem sus, layout-ul s-a micșorat deja.
-        if (window.scrollY !== 0) window.scrollTo(0, 0)
+      // Doar în momentul în care apare tastatura, nu la fiecare derulare (altfel pagina tremură).
+      if (open && !wasOpen) {
+        if (pageIsFixed() && window.scrollY !== 0) window.scrollTo(0, 0)
         revealFocused()
       }
+      wasOpen = open
     }
 
     const onFocusIn = () => { setTimeout(revealFocused, 350) }
