@@ -96,7 +96,7 @@ export default function ScuturaBradulPage() {
 
         {st?.enabled && (<>
           <section className="sb-stage">
-            <div className={`sb-tree ${shaking ? 'go' : ''}`}><XmasTree size={250} shaking={shaking} /></div>
+            <div className={`sb-tree ${shaking ? 'go' : ''}`}><XmasTree size={230} shaking={shaking} /></div>
             {gift && (
               <div className={`sb-gift ${gold ? 'gold' : ''} ${opened ? 'open' : ''}`} aria-live="polite">
                 {!opened && (

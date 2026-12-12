@@ -32,7 +32,7 @@ export default function ShakeTreeCard() {
         @media (max-width: 480px) { .stc-cta { display: none } }
       `}</style>
       <span className="stc-snow" />
-      <XmasTree size={64} />
+      <XmasTree size={52} />
       <span className="stc-t">
         <span className="stc-tag">Eveniment de iarnă</span>
         <span className="stc-h">{title}</span>
