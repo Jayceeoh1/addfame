@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { getTreeState, shakeTree } from '@/app/actions/shake-tree'
 import XmasTree from '@/components/winter/XmasTree'
 import { Confetti } from '@/components/academy/InteractiveSteps'
-import { dayLabel } from '@/lib/shake-tree'
+import { dayLabel, giftTier, GIFT_INFO } from '@/lib/shake-tree'
 
 type Gift = { points: number; bonus: number; already: boolean }
 
@@ -42,9 +42,19 @@ export default function ScuturaBradulPage() {
     if ((r as any)?.error) { setErr((r as any).error); busy.current = false; return }
     const g = { points: (r as any).points || 0, bonus: (r as any).bonus || 0, already: !!(r as any).already }
     setGift(g)
-    setTimeout(() => { setOpened(true); setBurst(b => b + 1); if (g.points >= 30 || g.bonus) setTimeout(() => setBurst(b => b + 1), 450) }, 900)
+    if (g.already) setOpened(true)
     setTimeout(() => { load(); busy.current = false }, 1200)
   }, [canShake])
+
+  // Cadoul se deschide când îl atingi: explodează în confetti din locul lui.
+  const [boom, setBoom] = useState(0)
+  function openGift() {
+    if (!gift || opened) return
+    try { navigator.vibrate?.(60) } catch { /* ok */ }
+    setBoom(b => b + 1)
+    setTimeout(() => setOpened(true), 260)
+    if (gift.points >= 25 || gift.bonus) { setBurst(b => b + 1); if (gift.points >= 35 || gift.bonus) setTimeout(() => setBurst(b => b + 1), 500) }
+  }
 
   // Android / browser: scuturatul telefonului (iPhone cere permisiune, acolo rămâne butonul)
   useEffect(() => {
@@ -63,7 +73,9 @@ export default function ScuturaBradulPage() {
   }, [canShake, shake])
 
   const total = gift ? gift.points + gift.bonus : 0
-  const gold = !!gift && (gift.points >= 30 || gift.bonus > 0)
+  const tier = gift ? giftTier(gift.points, gift.bonus) : 'mic'
+  const info = GIFT_INFO[tier]
+  const gold = tier === 'aur' || tier === 'bonus'
 
   return (
     <div ref={rootRef} className="sb">
@@ -87,11 +99,18 @@ export default function ScuturaBradulPage() {
             <div className={`sb-tree ${shaking ? 'go' : ''}`}><XmasTree size={250} shaking={shaking} /></div>
             {gift && (
               <div className={`sb-gift ${gold ? 'gold' : ''} ${opened ? 'open' : ''}`} aria-live="polite">
-                <div className="sb-box"><span className="sb-lid" /><span className="sb-ribbon" /></div>
+                {!opened && (
+                  <button type="button" className={`sb-box-img ${boom ? 'pop' : ''}`} onClick={openGift} aria-label={`Deschide ${info.name.toLowerCase()}`}>
+                    <img src={info.img} alt="" draggable={false} />
+                  </button>
+                )}
+                {boom > 0 && <Burst key={boom} colors={info.colors} big={gold || tier === 'special'} />}
+                {!opened && <span className="sb-tap">Atinge cadoul ca să-l deschizi</span>}
                 {opened && (
                   <div className="sb-prize">
+                    <img src={info.img} alt="" />
                     <b>+{total}</b>
-                    <span>{gift.already ? 'Cadoul de azi l-ai primit deja' : gold ? (gift.bonus ? `Cadou + bonus 7 din 7!` : 'Cadoul de aur! 🌟') : 'puncte Creator Score'}</span>
+                    <span>{gift.already ? 'Cadoul de azi l-ai primit deja' : tier === 'bonus' ? 'Cadou + bonus 7 din 7! 🌟' : tier === 'aur' ? 'Cadoul de aur! 🌟' : `${info.name} · puncte Creator Score`}</span>
                   </div>
                 )}
               </div>
@@ -117,7 +136,7 @@ export default function ScuturaBradulPage() {
                 return (
                   <div key={d.day} className={`sb-day ${d.points != null ? 'got' : past ? 'miss' : ''} ${now ? 'now' : ''}`}>
                     <span className="sb-day-l">{k === st.days.length - 1 ? '★ ' : ''}{dayLabel(d.day)}</span>
-                    <span className="sb-day-i">{d.points != null ? '🎁' : past ? '❄️' : now ? '🎄' : '🔒'}</span>
+                    <span className="sb-day-i">{d.points != null ? <img src={GIFT_INFO[giftTier(d.points, d.bonus)].img} alt="" /> : past ? '❄️' : now ? '🎄' : '🔒'}</span>
                     <span className="sb-day-p">{d.points != null ? `+${d.points + (d.bonus || 0)}` : now ? 'azi' : past ? '—' : ''}</span>
                   </div>
                 )
@@ -127,6 +146,22 @@ export default function ScuturaBradulPage() {
           </section>
         </>)}
       </div>
+    </div>
+  )
+}
+
+/** Explozia de confetti din mijlocul cadoului (în toate direcțiile). */
+function Burst({ colors, big }: { colors: string[]; big: boolean }) {
+  const n = big ? 70 : 44
+  const bits = Array.from({ length: n }, (_, k) => {
+    const a = (k / n) * Math.PI * 2 + Math.random() * 0.5
+    const d = (big ? 150 : 110) + Math.random() * (big ? 140 : 90)
+    return { dx: Math.cos(a) * d, dy: Math.sin(a) * d - 40, rot: Math.random() * 720 - 360, c: colors[k % colors.length], w: 6 + (k % 3) * 3, round: k % 4 === 0, delay: Math.random() * 80 }
+  })
+  return (
+    <div className="sb-burst" aria-hidden="true">
+      <i className="sb-flash" />
+      {bits.map((b, k) => <i key={k} style={{ background: b.c, width: b.w, height: b.round ? b.w : b.w * 1.7, borderRadius: b.round ? '50%' : 2, animationDelay: `${b.delay}ms`, ['--dx' as any]: `${b.dx}px`, ['--dy' as any]: `${b.dy}px`, ['--rot' as any]: `${b.rot}deg` }} />)}
     </div>
   )
 }
@@ -145,6 +180,20 @@ const CSS = `
 .sb-gift{position:absolute;left:50%;top:40%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;animation:sb-drop .9s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes sb-drop{0%{transform:translate(-50%,-160px) rotate(-20deg);opacity:0}60%{opacity:1}100%{transform:translate(-50%,60px) rotate(0)}}
 .sb-gift.open{transform:translate(-50%,60px)}
+.sb-box-img{background:none;border:none;padding:0;cursor:pointer;width:150px;height:150px;animation:sb-wiggle 1.4s ease-in-out .9s infinite;-webkit-tap-highlight-color:transparent}
+.sb-box-img img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 22px rgba(0,0,0,.45));pointer-events:none;user-select:none}
+.sb-gift.gold .sb-box-img img{filter:drop-shadow(0 0 22px rgba(255,215,94,.75)) drop-shadow(0 16px 22px rgba(0,0,0,.4))}
+.sb-box-img.pop{animation:sb-pop-out .28s ease-in forwards}
+@keyframes sb-wiggle{0%,60%,100%{transform:rotate(0) scale(1)}70%{transform:rotate(-8deg) scale(1.05)}80%{transform:rotate(8deg) scale(1.05)}90%{transform:rotate(-4deg)}}
+@keyframes sb-pop-out{to{transform:scale(1.45);opacity:0}}
+.sb-tap{font-size:13.5px;font-weight:800;color:#ffd75e;animation:sb-breath 1.6s ease-in-out infinite}
+.sb-burst{position:absolute;left:50%;top:75px;width:0;height:0;pointer-events:none;z-index:5}
+.sb-burst i{position:absolute;left:0;top:0;animation:sb-fly .95s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes sb-fly{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}80%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 60px)) rotate(var(--rot));opacity:0}}
+.sb-flash{width:40px!important;height:40px!important;border-radius:50%;background:radial-gradient(circle,#fff 0%,rgba(255,235,160,.8) 40%,transparent 70%)!important;animation:sb-flash .45s ease-out forwards!important}
+@keyframes sb-flash{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(7);opacity:0}}
+.sb-prize img{width:64px;height:64px;object-fit:contain;margin-bottom:4px}
+.sb-day-i img{width:26px;height:26px;object-fit:contain;display:block}
 .sb-box{position:relative;width:88px;height:70px;border-radius:10px;background:linear-gradient(135deg,#e23b4a,#b51f33);box-shadow:0 14px 30px -10px rgba(0,0,0,.6)}
 .sb-gift.gold .sb-box{background:linear-gradient(135deg,#ffd75e,#e0a514)}
 .sb-ribbon{position:absolute;left:50%;top:0;bottom:0;width:14px;transform:translateX(-50%);background:#fff3c4}

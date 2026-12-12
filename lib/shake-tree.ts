@@ -41,3 +41,22 @@ export function rollGift(r: number): number {
 
 export const dayLabel = (day: string) =>
   new Date(day + 'T12:00:00Z').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
+
+/** Ce cadou cade, după puncte: mic 5–8, mediu 10–12, mare 15–20, special 25–30, de aur 35; „bonus” pentru 7 din 7. */
+export type GiftTier = 'mic' | 'mediu' | 'mare' | 'special' | 'aur' | 'bonus'
+export function giftTier(points: number, bonus = 0): GiftTier {
+  if (bonus > 0) return 'bonus'
+  if (points >= 35) return 'aur'
+  if (points >= 25) return 'special'
+  if (points >= 15) return 'mare'
+  if (points >= 10) return 'mediu'
+  return 'mic'
+}
+export const GIFT_INFO: Record<GiftTier, { img: string; name: string; colors: string[] }> = {
+  mic: { img: '/scutura-bradul/cadou-mic.webp', name: 'Cadoul roșu', colors: ['#e23b4a', '#ffffff', '#ffd1d6'] },
+  mediu: { img: '/scutura-bradul/cadou-mediu.webp', name: 'Cadoul verde', colors: ['#1f9d55', '#f5c542', '#ffffff'] },
+  mare: { img: '/scutura-bradul/cadou-mare.webp', name: 'Cadoul albastru', colors: ['#2f6fe0', '#c9d6ea', '#ffffff', '#7ec8ff'] },
+  special: { img: '/scutura-bradul/cadou-special.webp', name: 'Cadoul special', colors: ['#8a2be2', '#ff3d9a', '#4ad6ff', '#ffffff'] },
+  aur: { img: '/scutura-bradul/cadou-aur.webp', name: 'Cadoul de aur', colors: ['#ffd75e', '#f0a91a', '#e23b4a', '#fff6c9'] },
+  bonus: { img: '/scutura-bradul/cadou-bonus.webp', name: 'Cadoul 7 din 7', colors: ['#ffd75e', '#f0a91a', '#e23b4a', '#fff6c9', '#ffffff'] },
+}
