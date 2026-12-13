@@ -11,15 +11,15 @@ export default function IntrebariFrecvente() {
 
   const faqs = {
     branduri: [
-      { id: 'b1', q: 'Cât de repede voi primi conținutul?', a: 'În cele mai multe cazuri în 3 zile de la lansarea campaniei. Odată ce influencerul postează și tu confirmi livrarea, primești acces complet la conținut.' },
-      { id: 'b2', q: 'Ce se întâmplă dacă nu sunt mulțumit de livrare?', a: 'Tu controlezi aprobarea fiecărei livrări. Dacă conținutul nu respectă brief-ul, poți solicita modificări sau deschide un ticket de dispută — echipa AddFame mediază situația.' },
+      { id: 'b1', q: 'Cât de repede voi primi conținutul?', a: 'De obicei în 3–5 zile de la aprobarea influencerilor în campanie. La campaniile barter, termenul de 3–5 zile curge de la momentul în care influencerul primește produsul. Odată ce influencerul postează și tu confirmi livrarea, primești acces complet la conținut.' },
+      { id: 'b2', q: 'Ce se întâmplă dacă nu sunt mulțumit de livrare?', a: 'Tu controlezi aprobarea fiecărei livrări. Dacă materialul nu respectă brief-ul, poți cere modificări, iar clipul se reface, în funcție de condițiile campaniei. La campaniile barter, unii influenceri acceptă mai puține revizii și mai puțin control asupra felului în care creează, așa că e bine să pui în brief, de la început, tot ce e obligatoriu. Dacă nu ajungeți la o înțelegere, poți deschide un ticket de dispută, iar echipa AddFame mediază situația.' },
       { id: 'b3', q: 'Am nevoie de experiență în marketing?', a: 'Deloc. AddFame este conceput pentru afaceri de toate dimensiunile. Te ghidăm prin fiecare pas, de la crearea campaniei până la livrarea finală.' },
       { id: 'b4', q: 'Pot folosi conținutul pentru reclame plătite?', a: 'Da! Tot conținutul creat prin AddFame poate fi reutilizat pentru publicitate plătită pe Meta, TikTok Ads sau orice alte canale de marketing. Fără licențe suplimentare.' },
       { id: 'b5', q: 'Ce platforme sociale sunt suportate?', a: 'TikTok, Instagram, YouTube, X (Twitter) și LinkedIn sunt toate suportate. Poți specifica platforma dorită la crearea campaniei.' },
       { id: 'b6', q: 'Cum funcționează plata?', a: 'Când publici campania alegi câți influenceri vrei și plătești o taxă fixă pentru fiecare, direct din wallet. Vezi suma exactă înainte să confirmi. Dacă nu ocupi toate locurile, diferența îți este returnată în wallet la închiderea campaniei.' },
       { id: 'b7', q: 'Cât costă AddFame?', a: 'O taxă fixă pentru fiecare influencer din campanie, afișată transparent înainte de publicare. Fără comisioane procentuale. Pentru campanii mari sau personalizate, scrie-ne la ciprian@addfame.ro sau cristiana@addfame.ro.' },
       { id: 'b8', q: 'Cum aleg influencerii potriviți?', a: 'Postezi campania cu nișa, platforma și bugetul dorit. Influencerii potrivi­ți aplică, tu le vizualizezi profilul, statisticile și portofoliul și alegi cu cine lucrezi.' },
-      { id: 'b9', q: 'Pot lansa campanii barter (fără bani)?', a: 'Da! AddFame suportă și campanii barter — oferi produse sau servicii în schimbul postărilor. Ideal pentru branduri la început de drum.' },
+      { id: 'b9', q: 'Pot lansa campanii barter (fără bani)?', a: 'Da! AddFame suportă și campanii barter: oferi produse sau servicii în schimbul postărilor, fără să plătești influencerii. Plătești doar taxa platformei pentru fiecare influencer din campanie. Ideal pentru branduri la început de drum.' },
       { id: 'b10', q: 'Cum îmi creez un cont de brand?', a: 'Mergi pe addfame.ro, dai click pe "Înregistrare", selectezi "Brand" și completezi datele firmei. Contul este activ imediat.' },
     ],
     influenceri: [
