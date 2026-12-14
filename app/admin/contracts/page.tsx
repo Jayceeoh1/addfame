@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Copy, Check, ExternalLink, Trash2, FileText, Download, X, Send, ChevronDown, Instagram } from 'lucide-react'
-import { cesiuneLabel, signingVersionFor } from '@/lib/cesiune-clauses'
+import { Plus, Copy, Check, ExternalLink, Trash2, FileText, Download, X, Send, ChevronDown, Instagram, Pencil } from 'lucide-react'
+import { cesiuneLabel, signingVersionFor, ADS_MONTHS_OPTIONS } from '@/lib/cesiune-clauses'
 import { campaignName } from '@/lib/campaign-name'
 
 type UGCContract = {
@@ -26,7 +26,7 @@ type CesiuneContract = {
   influencer_cnp?: string; influencer_ci_serie?: string; influencer_ci_numar?: string; influencer_address?: string
   campaign_id?: string | null; campaign_title?: string; product_name?: string; product_value_lei?: number
   brand_name?: string; brand_cui?: string; brand_reg_com?: string; brand_address?: string; brand_website?: string
-  notes?: string; clauses_version?: number | null
+  notes?: string; clauses_version?: number | null; ads_months?: number | null
   campaign?: { name: string; offer_name: string | null; status: string | null; brand: string | null } | null
   instagram?: string | null
   status: 'draft' | 'sent' | 'signed' | 'archived'; signed_at?: string; created_at: string
@@ -117,8 +117,23 @@ export default function ContractsPage() {
     influencer_cnp: '', influencer_ci_serie: '', influencer_ci_numar: '', influencer_address: '',
     campaign_title: '', product_name: '', product_value_lei: '', contract_number: '',
     brand_name: '', brand_cui: '', brand_reg_com: '', brand_address: '', brand_website: '', notes: '',
-    campaign_id: '', influencer_id: '',
+    campaign_id: '', influencer_id: '', ads_months: '12',
   })
+  // Editare produs (remunerație) + luni Ads pe un contract nesemnat
+  const [editCes, setEditCes] = useState<{ id: string; product_name: string; ads_months: string } | null>(null)
+  const [editSaving, setEditSaving] = useState(false)
+  async function saveEditCes(e: React.FormEvent) {
+    e.preventDefault()
+    if (!editCes) return
+    setEditSaving(true)
+    try {
+      const body = { product_name: editCes.product_name, ads_months: parseInt(editCes.ads_months) }
+      const data = await fetch(`/api/admin/contracts/cesiune/${editCes.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json())
+      if (data.error) { alert(data.error); return }
+      setCesContracts(prev => prev.map(c => c.id === editCes.id ? { ...c, product_name: editCes.product_name.trim(), ads_months: body.ads_months } : c))
+      setEditCes(null)
+    } finally { setEditSaving(false) }
+  }
 
   const fmt = (d: string) => new Date(d).toLocaleDateString('ro-RO', { day: '2-digit', month: 'short', year: 'numeric' })
 
@@ -167,7 +182,7 @@ export default function ContractsPage() {
   async function createCes(e: React.FormEvent) {
     e.preventDefault(); setSaving(true)
     try {
-      const payload = { ...cesForm, product_value_lei: cesForm.product_value_lei ? parseFloat(cesForm.product_value_lei) : null }
+      const payload = { ...cesForm, product_value_lei: cesForm.product_value_lei ? parseFloat(cesForm.product_value_lei) : null, ads_months: parseInt(cesForm.ads_months) || 12 }
       const res = await fetch('/api/admin/contracts/cesiune', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await res.json()
       if (data.error) { alert(data.error); return }
@@ -476,7 +491,7 @@ export default function ContractsPage() {
                                 <span className="block font-bold text-gray-700 truncate">
                                   {ces.product_name || ces.campaign?.offer_name || 'Barter (produs)'}{ces.product_value_lei ? ` · ${Number(ces.product_value_lei).toLocaleString('ro-RO')} RON` : ''}
                                 </span>
-                                <span className="block text-gray-400 truncate">{cesiuneLabel(ces.status === 'signed' ? ces.clauses_version : signingVersionFor(ces), (ces as any).ads_months)}{ces.contract_number ? ` · Nr. ${ces.contract_number}` : ''}</span>
+                                <span className="block text-gray-400 truncate">{cesiuneLabel(ces.status === 'signed' ? ces.clauses_version : signingVersionFor(ces), ces.ads_months)}{ces.contract_number ? ` · Nr. ${ces.contract_number}` : ''}</span>
                               </>
                             ) : (
                               <>
@@ -519,6 +534,12 @@ export default function ContractsPage() {
                                 <Instagram className="w-3.5 h-3.5" /> {igCopied === c.id ? 'Mesaj copiat!' : 'Instagram'}
                               </button>
                             )}
+                            {isCes && c.status !== 'signed' && (
+                              <button onClick={() => setEditCes({ id: c.id, product_name: ces.product_name || '', ads_months: String(ces.ads_months || 12) })} title="Editează produsul și lunile de Ads"
+                                className="w-8 h-8 grid place-items-center rounded-lg text-gray-500 hover:bg-gray-100 transition">
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                            )}
                             <button onClick={() => copyLink(c, tab)} title="Copiază linkul"
                               className={`w-8 h-8 grid place-items-center rounded-lg transition ${copiedId === c.id ? 'bg-green-100 text-green-700' : 'text-gray-500 hover:bg-gray-100'}`}>
                               {copiedId === c.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -542,6 +563,31 @@ export default function ContractsPage() {
           })}
         </div>
       </div>
+
+      {editCes && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form onSubmit={saveEditCes} className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-black text-lg text-gray-900">Editează contractul</h2>
+              <button type="button" onClick={() => setEditCes(null)} className="w-8 h-8 grid place-items-center rounded-lg text-gray-500 hover:bg-gray-100"><X className="w-4 h-4" /></button>
+            </div>
+            <Field label="Produs primit (remunerație)">
+              <input value={editCes.product_name} onChange={e => setEditCes(v => v && { ...v, product_name: e.target.value })} placeholder="ex. Set îngrijire ten Vioi (cremă + ser)" className="field" />
+              <span className="block text-[11px] text-gray-400 mt-1">Apare la Art. 5: „Remunerația constă în primirea produsului: …”.</span>
+            </Field>
+            <Field label="Luni rulare Ads">
+              <select value={editCes.ads_months} onChange={e => setEditCes(v => v && { ...v, ads_months: e.target.value })} className="field">
+                {ADS_MONTHS_OPTIONS.map(m => <option key={m} value={m}>{m} {m === 1 ? 'lună' : 'luni'}</option>)}
+              </select>
+            </Field>
+            <p className="text-xs text-gray-500">Se schimbă doar cât timp contractul nu e semnat. Influencerul vede textul nou când deschide linkul.</p>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setEditCes(null)} className="flex-1 py-3 rounded-xl border-2 border-gray-200 text-gray-600 text-sm font-black hover:bg-gray-50 transition">Anulează</button>
+              <button type="submit" disabled={editSaving} className="flex-1 py-3 rounded-xl text-white text-sm font-black disabled:opacity-60" style={{ background: accentGrad }}>{editSaving ? 'Se salvează…' : 'Salvează'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Modal */}
       {showNew && (
@@ -656,7 +702,15 @@ export default function ContractsPage() {
                 <FieldGrid>
                   <Field label="Titlu campanie"><input value={cesForm.campaign_title} onChange={e => setCesForm(f => ({ ...f, campaign_title: e.target.value }))} placeholder="ex. Vioi.ro suplimente" className="field" /></Field>
                   <Field label="Nr. contract"><input value={cesForm.contract_number} onChange={e => setCesForm(f => ({ ...f, contract_number: e.target.value }))} placeholder="auto dacă e gol" className="field" /></Field>
-                  <Field label="Produs (remunerație)"><input value={cesForm.product_name} onChange={e => setCesForm(f => ({ ...f, product_name: e.target.value }))} placeholder="ex. Pachet suplimente" className="field" /></Field>
+                  <Field label="Produs primit (remunerație)" colSpan={2}>
+                    <input value={cesForm.product_name} onChange={e => setCesForm(f => ({ ...f, product_name: e.target.value }))} placeholder="ex. Set îngrijire ten Vioi (cremă + ser)" className="field" />
+                    <span className="block text-[11px] text-gray-400 mt-1">Apare în contract la Art. 5: „Remunerația constă în primirea produsului: …”. Gol = text general.</span>
+                  </Field>
+                  <Field label="Luni rulare Ads">
+                    <select value={cesForm.ads_months} onChange={e => setCesForm(f => ({ ...f, ads_months: e.target.value }))} className="field">
+                      {ADS_MONTHS_OPTIONS.map(m => <option key={m} value={m}>{m} {m === 1 ? 'lună' : 'luni'}</option>)}
+                    </select>
+                  </Field>
                   <Field label="Valoare produs (LEI)"><input type="number" min="0" value={cesForm.product_value_lei} onChange={e => setCesForm(f => ({ ...f, product_value_lei: e.target.value }))} placeholder="ex. 250" className="field" /></Field>
                   <Field label="Observații interne" colSpan={2}><textarea value={cesForm.notes} onChange={e => setCesForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Note interne..." className="field resize-none" /></Field>
                 </FieldGrid>

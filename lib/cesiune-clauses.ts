@@ -9,12 +9,13 @@
 //        reclame plătite pe durata campaniei (de ex. 12 luni), pe teritoriul României, și acord pentru modificarea
 //        Înregistrării sub orice formă, cu respectarea drepturilor morale. Remunerația poate fi și onorariul colaborării.
 //   v8 — ca v7, Art. 5 doar: „Remunerația constă în primirea produsului sau a serviciului respectiv.”
+//   v9 — ca v8, dar Art. 5 numește produsul/serviciul scris de admin (remuneration_text sau product_name), dacă există.
 //   v7 — ca v6, dar Ads pe orice platformă aleasă de brand și fără valoarea/remunerația completată din campanie.
 //   v6 — modelul nou (lib/cesiune-v6.ts): Beneficiar este brandul, AddFame doar intermediar; utilizare organică și ads
 //        pe durata campaniei (de ex. 12 luni) de la prima publicare, pe teritoriul României; drept de modificare detaliat.
 
 /** Versiunea curentă a textului (cea arătată la semnare). */
-export const CESIUNE_CLAUSES_VERSION = 8
+export const CESIUNE_CLAUSES_VERSION = 9
 
 /**
  * Contract de cesiune generat automat la acceptarea în campanie (SQL 75) — OPRIT (SQL 78).
@@ -36,6 +37,9 @@ export interface CesiuneBrand {
   /** teritoriul reclamelor plătite (ex. „României”); null = fără limitare */
   ads_territory?: string | null
 }
+
+/** Opțiunile de luni pentru Ads din admin. */
+export const ADS_MONTHS_OPTIONS = [1, 2, 3, 6, 9, 12, 18, 24] as const
 
 const MONTHS_WORDS: Record<number, string> = { 3: 'trei', 6: 'șase', 12: 'douăsprezece', 18: 'optsprezece', 24: 'douăzeci și patru' }
 /** Lunile de reclame plătite pentru un contract. */

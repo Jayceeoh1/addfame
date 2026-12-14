@@ -41,6 +41,9 @@ export function v6Title() {
   return 'CONTRACT DE CESIUNE A DREPTURILOR PATRIMONIALE DE AUTOR ȘI UTILIZARE PUBLICITARĂ'
 }
 
+/** Produsul/serviciul primit, așa cum l-a scris adminul (fără punct final). */
+export const v6Product = (c: CesiuneV6Data) => (t(c.remuneration_text) || t(c.product_name)).replace(/[.\s]+$/, '')
+
 /** Remunerația convenită, așa cum apare în Art. 5. */
 export function v6Remuneration(c: CesiuneV6Data): { agreed: string; value: string } {
   const agreed = t(c.remuneration_text) || (t(c.product_name) ? `produs: ${t(c.product_name)}` : 'conform ofertei campaniei acceptate prin AddFame.ro')
@@ -79,10 +82,12 @@ export function v6BrandLine(c: CesiuneV6Data): string {
  *   v6: platformele din campanie + remunerația completată din campanie (produs/valoare).
  *   v7: Ads pe orice platformă aleasă de Beneficiar; fără rândurile cu remunerația convenită și valoarea ei.
  *   v8: ca v7, iar Art. 5 are o singură frază: „Remunerația constă în primirea produsului sau a serviciului respectiv.”
+ *   v9: ca v8, dar dacă adminul a scris produsul, Art. 5 îl numește: „Remunerația constă în primirea produsului: X.”
  */
 export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version?: number | null } = {}): V6Article[] {
-  const v7 = (opts.version ?? 8) >= 7
-  const v8 = (opts.version ?? 8) >= 8
+  const v7 = (opts.version ?? 9) >= 7
+  const v8 = (opts.version ?? 9) >= 8
+  const v9 = (opts.version ?? 9) >= 9
   const months = v6Months(c)
   const territory = t(c.ads_territory) || 'României'
   const campaign = t(c.campaign_title) || 'stabilite prin AddFame.ro'
@@ -100,7 +105,7 @@ export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version
       'Autorul își exprimă acordul pentru utilizarea imaginii, numelui și vocii sale, astfel cum acestea apar în materialele realizate.',
     ] },
     { title: 'Art. 3. Durata, teritoriul și modalitățile de utilizare', body: [
-      `Beneficiarul dobândește dreptul de utilizare organică și în campanii de publicitate plătită (Ads) pentru o perioadă de ${months} luni de la prima publicare a fiecărui material, pe teritoriul ${territory}.`,
+      `Beneficiarul dobândește dreptul de utilizare organică și în campanii de publicitate plătită (Ads) pentru o perioadă de ${months === 1 ? 'o lună' : `${months} luni`} de la prima publicare a fiecărui material, pe teritoriul ${territory}.`,
       v7
         ? 'Platforme autorizate: orice platformă online și de publicitate aleasă de Beneficiar.'
         : `Platforme autorizate: ${platforms}.`,
@@ -125,7 +130,9 @@ export function v6Articles(c: CesiuneV6Data, opts: { redacted?: boolean; version
       'Adaptările efectuate în aceste limite nu presupun o remunerație suplimentară.',
     ] },
     { title: 'Art. 5. Remunerația Autorului', body: v8
-      ? ['Remunerația constă în primirea produsului sau a serviciului respectiv.']
+      ? [v9 && v6Product(c)
+          ? `Remunerația constă în primirea produsului: ${v6Product(c)}.`
+          : 'Remunerația constă în primirea produsului sau a serviciului respectiv.']
       : [
       'Remunerația aferentă realizării materialelor și cesiunii drepturilor patrimoniale constă în produsul, serviciul, voucherul și/sau suma stabilită în cadrul campaniei acceptate prin AddFame.ro.',
         ...(v7 ? [] : [`Remunerație convenită: ${r.agreed}.`, `Valoarea remunerației: ${r.value}.`]),

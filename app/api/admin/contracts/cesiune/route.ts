@@ -86,8 +86,10 @@ export async function POST(req: NextRequest) {
       influencer_cnp, influencer_ci_serie, influencer_ci_numar, influencer_address,
       campaign_title, product_name, product_value_lei, contract_number,
       brand_name, brand_cui, brand_reg_com, brand_address, brand_website, notes,
-      campaign_id, influencer_id,
+      campaign_id, influencer_id, ads_months,
     } = body
+    const months = Math.round(Number(ads_months))
+    const adsMonths = months >= 1 && months <= 60 ? months : 12
     // Datele autorului (nume, email, CNP, C.I., domiciliu) le poate completa influencerul la semnare
     const token = randomToken(influencer_name || campaign_title || 'contract-cesiune')
 
@@ -119,6 +121,7 @@ export async function POST(req: NextRequest) {
       notes: notes || null,
       campaign_id: campaign_id || null,
       influencer_id: influencer_id || null,
+      ads_months: adsMonths,
       status: 'draft',
     }).select().single()
 
