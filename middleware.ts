@@ -151,6 +151,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
 
+  // Sesiune de lungă durată în aplicația de iPhone (WKWebView) și în Safari:
+  // cookie-urile de sesiune scrise din JavaScript pot fi șterse de iOS (ITP) după ~7 zile fără deschiderea
+  // aplicației, iar utilizatorul apare delogat. O dată pe zi le rescriem din server (Set-Cookie), cu aceleași
+  // valori și 400 de zile valabilitate — cookie-urile setate de server nu au limita de 7 zile.
+  if (user && !request.cookies.get('af_ck')) {
+    const MAX_AGE = 400 * 24 * 60 * 60
+    for (const c of request.cookies.getAll()) {
+      if (c.name.startsWith('sb-') && c.name.includes('-auth-token') && c.value) {
+        response.cookies.set(c.name, c.value, { path: '/', sameSite: 'lax', secure: true, httpOnly: false, maxAge: MAX_AGE })
+      }
+    }
+    response.cookies.set('af_ck', '1', { path: '/', sameSite: 'lax', secure: true, httpOnly: true, maxAge: 24 * 60 * 60 })
+  }
+
   // Crearea campaniilor nu mai cere un prag de credite (taxa se plătește la publicare).
   // Lista de influenceri se deschide doar cu o campanie activă — verificat în /api/brand/influencers.
 
