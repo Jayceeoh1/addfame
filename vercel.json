@@ -60,6 +60,10 @@
     {
       "path": "/api/cron/ads-rights-expiry",
       "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/cron/challenge-daily",
+      "schedule": "30 7 * * *"
     }
   ]
 }

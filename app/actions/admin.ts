@@ -557,6 +557,8 @@ export async function adminUpdateCampaignStatus(id: string, status: string, shou
     // Când campania devine ACTIVE: anunță creatorii potriviți (o singură dată, după răspuns),
     // sau, dacă adminul a ales să nu notifice, o marchează ca anunțată ca să nu plece alerte mai târziu.
     if (status === 'ACTIVE') {
+      // Concurs: bonus pentru creatorul care a adus brandul (o dată pe brand)
+      after(async () => { const { challengeOnCampaignActive } = await import('@/lib/challenge-server'); await challengeOnCampaignActive(id) })
       if (shouldNotify) {
         const { announceCampaign } = await import('@/lib/campaign-alerts')
         after(() => announceCampaign(createAdminClient(), id).then(() => undefined))
@@ -886,6 +888,7 @@ export async function approveBrandVerification(brandId: string) {
     }).eq('id', brandId)
     if (error) return { error: error.message }
     if (brand?.email) emailBrandVerified(brand.email, brand.name || 'Brand').catch(() => { })
+    try { const { challengeOnBrandVerified } = await import('@/lib/challenge-server'); await challengeOnBrandVerified(brandId) } catch { }
     revalidatePath('/admin/brands')
     return { success: true }
   } catch (e: any) { return { error: e.message } }

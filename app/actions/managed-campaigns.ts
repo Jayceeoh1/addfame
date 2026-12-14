@@ -296,6 +296,7 @@ export async function inviteInfluencersToBarter(
       .update({ status: 'ACTIVE' })
       .eq('id', campaignId)
       .eq('status', 'PENDING_REVIEW')
+    try { const { challengeOnCampaignActive } = await import('@/lib/challenge-server'); await challengeOnCampaignActive(campaignId) } catch { }
 
     // Trimite emailuri DOAR celor nou invitați (nu celor care erau deja în campanie)
     try {
@@ -337,6 +338,7 @@ export async function inviteInfluencersToOpenCall(
       .update({ status: 'ACTIVE' })
       .eq('id', campaignId)
       .eq('status', 'PENDING_REVIEW')
+    try { const { challengeOnCampaignActive } = await import('@/lib/challenge-server'); await challengeOnCampaignActive(campaignId) } catch { }
 
     // Trimite notificări influencerilor
     const notifLink = `/influencer/castinguri/${campaignId}`

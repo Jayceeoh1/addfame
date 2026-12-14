@@ -21,6 +21,7 @@ import AcademyBannerCard from '@/components/influencer/AcademyBannerCard'
 import FeaturedCampaignCard from '@/components/influencer/FeaturedCampaignCard'
 import WhatsAppOptInCard from '@/components/influencer/WhatsAppOptInCard'
 import ShakeTreeCard from '@/components/influencer/ShakeTreeCard'
+import ChallengeCard from '@/components/challenge/ChallengeCard'
 import { useIsNativeApp } from '@/lib/native-app'
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -678,6 +679,7 @@ export default function InfluencerDashboard() {
       {userId && <AnnouncementBanner userId={userId} />}
       <FeaturedCampaignCard />
       <WhatsAppOptInCard />
+      <ChallengeCard />
       <ShakeTreeCard />
       <AcademyBannerCard />
       {profile?.id && <PointEventsSection influencerId={profile.id} />}

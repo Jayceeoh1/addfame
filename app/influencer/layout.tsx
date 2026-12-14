@@ -8,6 +8,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { NotificationsBell } from '@/components/shared/notifications-bell'
 import AdminFloatingButton from '@/components/AdminFloatingButton'
+import ChallengeLayer from '@/components/challenge/ChallengeLayer'
 import {
   LayoutDashboard, Briefcase, Zap, MessageSquare, Megaphone,
   Wallet, Settings, LogOut, Menu, X, User, ChevronRight, Sliders,
@@ -496,6 +497,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
         </main>
         {showTabs && <InfluencerTabBar />}
       <AdminFloatingButton />
+      <ChallengeLayer />
       </div>
 
       {/* ── Badge Purchase Modal ─────────────────────────────────────────────── */}

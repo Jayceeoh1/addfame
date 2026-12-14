@@ -458,6 +458,9 @@ export async function approveDeliverable(collabId: string) {
       }
     } catch (e) { console.error('[referral bonus]', e) }
 
+    // Concurs sezonier (Christmas Race etc.): puncte pentru colaborarea finalizată
+    try { const { challengeOnCollabDone } = await import('@/lib/challenge-server'); await challengeOnCollabDone(collab.influencers.id, collabId) } catch { }
+
     // ── Brand Referral Bonus2 (100 RON la prima campanie finalizată) ──────────
     try {
       if (collab.brand_id) {
