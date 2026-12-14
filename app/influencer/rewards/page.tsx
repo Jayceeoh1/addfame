@@ -67,7 +67,7 @@ export default function RewardsPage() {
     { icon: TrendingUp, color: '#10b981', label: 'ER > 15% pe post', pts: '+60', desc: 'Performanță excelentă de engagement' },
     { icon: TrendingUp, color: '#34d399', label: 'ER > 10% pe post', pts: '+30', desc: 'Performanță bună de engagement' },
     { icon: Shield, color: '#3b82f6', label: 'Identitate verificată', pts: '+50', desc: 'O singură dată, permanent' },
-    { icon: Users, color: '#8b5cf6', label: 'Referral activ finalizat', pts: '+25', desc: 'Când prietenul tău completează o colaborare' },
+    { icon: Users, color: '#8b5cf6', label: 'Prieten invitat devenit activ', pts: '+15', desc: 'Când prietenul invitat de tine finalizează prima colaborare (primește și el +15). La 50 de invitați activi câștigi un Mystery Box 📦' },
   ]
 
   const penalties = [

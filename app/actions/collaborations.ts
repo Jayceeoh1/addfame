@@ -391,68 +391,72 @@ export async function approveDeliverable(collabId: string) {
       ).catch(() => {})
     }
 
-    // 8. Referral bonus — 15 RON pentru ambii la PRIMA colaborare finalizată
+    // 8. Referral — 15 puncte Creator Score pentru ambii la PRIMA colaborare finalizată a celui invitat
+    //    („invitat activ”). La 50 de invitați activi, cel care invită câștigă un Mystery Box (îl trimite echipa).
     try {
-      const REFERRAL_BONUS = 15
+      const { REFERRAL_POINTS, MYSTERY_BOX_AT, MYSTERY_BOX_KIND } = await import('@/lib/referral-rewards')
 
       const { data: infFull } = await admin
         .from('influencers')
-        .select('id, user_id, referred_by, referral_bonus_paid, wallet_balance, total_earned')
+        .select('id, user_id, name, referred_by, referral_bonus_paid')
         .eq('id', collab.influencers.id)
         .single()
 
-      // Doar dacă influencerul a fost referit și nu a primit bonusul încă
       if (infFull?.referred_by && !infFull?.referral_bonus_paid) {
-
-        // Găsim referitorul după referral_code
         const { data: referrer } = await admin
           .from('influencers')
-          .select('id, user_id, wallet_balance, total_earned, total_referrals, total_referral_earnings, name')
+          .select('id, user_id, name, referral_code, total_referrals')
           .eq('referral_code', infFull.referred_by)
-          .single()
+          .maybeSingle()
 
-        if (referrer) {
-          // Creditează ambii influenceri atomic via RPC (fix B6 race condition)
-          // Verifică și setează referral_bonus_paid = true în aceeași tranzacție DB
-          const { data: bonusResult } = await admin.rpc('pay_referral_bonus', {
-            p_referred_id: infFull.id,
-            p_referrer_id: referrer.id,
-            p_amount: REFERRAL_BONUS,
-          })
+        if (referrer && referrer.id !== infFull.id) {
+          // Revendicare atomică: o singură dată per invitat, chiar dacă finalizarea rulează de două ori
+          const { data: claimed } = await admin.from('influencers')
+            .update({ referral_bonus_paid: true })
+            .eq('id', infFull.id).or('referral_bonus_paid.is.null,referral_bonus_paid.eq.false')
+            .select('id')
+          if (claimed?.length) {
+            const first = String(infFull.name || 'Creatorul invitat').trim().split(/\s+/)[0]
+            await awardScore(admin, { influencerId: infFull.id, points: REFERRAL_POINTS, kind: 'referral', label: 'Bonus invitație — prima colaborare finalizată' })
+            await awardScore(admin, { influencerId: referrer.id, points: REFERRAL_POINTS, kind: 'referral', label: `Bonus invitație — ${first} a devenit creator activ` })
+            await admin.from('influencers').update({ total_referrals: Number(referrer.total_referrals || 0) + 1 }).eq('id', referrer.id)
 
-          // Dacă bonusul a fost deja plătit (race condition), skip silențios
-          if (!bonusResult?.ok) return { success: true, influencerAmount, platformFee }
+            await notify(admin, infFull.user_id,
+              `🎁 +${REFERRAL_POINTS} puncte bonus!`,
+              `Ai finalizat prima colaborare pe AddFame și ai primit ${REFERRAL_POINTS} puncte pentru că ai venit prin invitația unui prieten.`,
+              '/influencer/rewards'
+            )
 
-          await admin.from('transactions').insert({
-            user_id: infFull.user_id,
-            type: 'REFERRAL_BONUS',
-            amount: REFERRAL_BONUS,
-            description: `🎁 Bonus referral — prima colaborare finalizată!`,
-            status: 'completed',
-          })
+            // Câți invitați activi are acum cel care invită
+            const { count: active } = await admin.from('influencers')
+              .select('id', { count: 'exact', head: true })
+              .eq('referred_by', referrer.referral_code).eq('referral_bonus_paid', true)
+            const n = active || 0
+            const left = Math.max(0, MYSTERY_BOX_AT - n)
+            await notify(admin, referrer.user_id,
+              `🎁 +${REFERRAL_POINTS} puncte: ${first} e acum creator activ!`,
+              left > 0
+                ? `Ai ${n} ${n === 1 ? 'invitat activ' : 'invitați activi'}. Încă ${left} până la Mystery Box! 📦`
+                : `Ai ${n} invitați activi. Mulțumim că aduci creatori pe AddFame!`,
+              '/influencer/dashboard'
+            )
 
-          await admin.from('transactions').insert({
-            user_id: referrer.user_id,
-            type: 'REFERRAL_BONUS',
-            amount: REFERRAL_BONUS,
-            description: `🎁 Bonus referral — ${collab.influencers?.name} și-a finalizat prima colaborare!`,
-            status: 'completed',
-          })
-
-          // Notificări pentru ambii
-          await notify(admin, infFull.user_id,
-            '🎁 Bonus referral primit!',
-            `Ai primit ${REFERRAL_BONUS} RON bonus pentru prima ta colaborare finalizată!`,
-            '/influencer/wallet'
-          )
-          await notify(admin, referrer.user_id,
-            '🎁 Bonus referral primit!',
-            `${collab.influencers?.name} și-a finalizat prima colaborare! Ai primit ${REFERRAL_BONUS} RON bonus în wallet.`,
-            '/influencer/wallet'
-          )
+            // Mystery Box la 50 de invitați activi — o singură dată (marcat în istoricul de puncte)
+            if (n >= MYSTERY_BOX_AT) {
+              const { data: had } = await admin.from('creator_score_log').select('id').eq('influencer_id', referrer.id).eq('kind', MYSTERY_BOX_KIND).limit(1)
+              if (!had?.length) {
+                await admin.from('creator_score_log').insert({ influencer_id: referrer.id, points: 0, kind: MYSTERY_BOX_KIND, label: `📦 Mystery Box câștigat — ${MYSTERY_BOX_AT} invitați activi` })
+                await notify(admin, referrer.user_id,
+                  '📦 Ai câștigat Mystery Box-ul AddFame!',
+                  `Ai adus ${MYSTERY_BOX_AT} de creatori activi pe AddFame. Echipa te contactează în curând ca să-ți trimită surpriza! 🎉`,
+                  '/influencer/dashboard'
+                )
+              }
+            }
+          }
         }
       }
-    } catch (e) { /* referral bonus fail silently */ }
+    } catch (e) { console.error('[referral bonus]', e) }
 
     // ── Brand Referral Bonus2 (100 RON la prima campanie finalizată) ──────────
     try {

@@ -1,4 +1,5 @@
 'use client'
+import { REFERRAL_POINTS, MYSTERY_BOX_AT } from '@/lib/referral-rewards'
 import { campaignName } from '@/lib/campaign-name'
 // @ts-nocheck
 import React, { useEffect, useState, useCallback } from 'react'
@@ -384,8 +385,10 @@ export default function InfluencerDashboard() {
   })
   const displayCampaigns = matchedCampaigns.length > 0 ? matchedCampaigns : campaigns
 
-  const referralEarned = referrals.filter((r: any) => r.referral_bonus_paid).length * 15
+  // Invitați activi = au finalizat prima colaborare (atunci se dau punctele); la MYSTERY_BOX_AT → Mystery Box
+  const referralActive = referrals.filter((r: any) => r.referral_bonus_paid).length
   const referralPending = referrals.filter((r: any) => !r.referral_bonus_paid).length
+  const boxPct = Math.min(100, Math.round((referralActive / MYSTERY_BOX_AT) * 100))
 
   const { pct: profilePct, missing: profileMissing } = profileCompletion(profile)
 
@@ -535,6 +538,10 @@ export default function InfluencerDashboard() {
         .cd-ref-copy p { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .cd-ref-copy button { flex: none; height: 38px; padding: 0 14px; border-radius: 9px; border: 0; background: #fff; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
         .cd-ref-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .cd-ref-box { display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,.12); border-radius: 12px; padding: 10px 12px; }
+        .cd-ref-box-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; }
+        .cd-ref-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+        .cd-ref-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd56b, #ffb02e); }
         .cd-ref-chips span { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.16); }
         .cd-ref details { font-size: 13px; }
         .cd-ref summary { cursor: pointer; font-weight: 700; }
@@ -847,11 +854,17 @@ export default function InfluencerDashboard() {
           {profile?.referral_code && (
             <div className="cd-ref" style={{ background: 'linear-gradient(135deg, #7040f0, #9030f0)' }}>
               <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: '#e6dcff' }}>Invită influenceri</span>
-              <b style={{ fontFamily: 'var(--font-display, system-ui), system-ui, sans-serif', fontSize: 19, lineHeight: 1.25 }}>Primești 15 RON pentru fiecare creator adus.</b>
+              <b style={{ fontFamily: 'var(--font-display, system-ui), system-ui, sans-serif', fontSize: 19, lineHeight: 1.25 }}>+{REFERRAL_POINTS} puncte pentru fiecare prieten activ adus.</b>
+              <span style={{ fontSize: 13, color: '#efe8ff', lineHeight: 1.45 }}>Prietenul tău primește și el {REFERRAL_POINTS} puncte la prima colaborare finalizată. La {MYSTERY_BOX_AT} de invitați activi câștigi un <b>Mystery Box</b> 📦</span>
               <div className="cd-ref-chips">
                 <span>{referrals.length} invitați</span>
-                <span>{referralEarned} RON câștigați</span>
+                <span>{referralActive} activi</span>
                 {referralPending > 0 && <span>{referralPending} în așteptare</span>}
+              </div>
+              <div className="cd-ref-box" aria-label={`${referralActive} din ${MYSTERY_BOX_AT} invitați activi până la Mystery Box`}>
+                <div className="cd-ref-box-top"><span>📦 Mystery Box</span><span>{Math.min(referralActive, MYSTERY_BOX_AT)}/{MYSTERY_BOX_AT}</span></div>
+                <div className="cd-ref-bar"><i style={{ width: `${boxPct}%` }} /></div>
+                {referralActive >= MYSTERY_BOX_AT && <span style={{ fontSize: 12, fontWeight: 700 }}>Ai câștigat Mystery Box-ul! Echipa te contactează. 🎉</span>}
               </div>
               <div className="cd-ref-copy">
                 <p>addfame.ro/auth/register?ref={profile.referral_code}</p>

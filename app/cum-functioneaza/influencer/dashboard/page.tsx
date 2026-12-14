@@ -854,9 +854,9 @@ export default function InfluencerDashboard() {
                     <div className="rc-info">
                       <p className="rc-title">Invită influenceri</p>
                       <div className="rc-chips">
-                        <span className="rc-chip-g">+15 RON fiecare</span>
+                        <span className="rc-chip-g">+15 puncte / prieten activ</span>
                         <span className="rc-chip-p">👥 {referrals.length} invitați</span>
-                        <span className="rc-chip-g">💰 {referralEarned} RON</span>
+                        <span className="rc-chip-g">📦 Mystery Box la 50</span>
                         {referralPending > 0 && <span className="rc-chip-y">⏳ {referralPending} pending</span>}
                       </div>
                     </div>

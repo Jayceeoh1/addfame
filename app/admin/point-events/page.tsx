@@ -5,6 +5,7 @@ import { createPointEvent, deactivatePointEvent } from '@/app/actions/point-even
 import { Gift, Plus, Users, Clock, XCircle, RefreshCw } from 'lucide-react'
 import Quiz1DecAdmin from '@/components/admin/Quiz1DecAdmin'
 import ShakeTreeAdmin from '@/components/admin/ShakeTreeAdmin'
+import ReferralBoxAdmin from '@/components/admin/ReferralBoxAdmin'
 
 interface PointEvent {
   id: string
@@ -93,6 +94,7 @@ export default function PointEventsPage() {
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '24px 16px' }}>
       <ShakeTreeAdmin />
+      <ReferralBoxAdmin />
       <Quiz1DecAdmin />
       {/* Toast */}
       {toast && (
