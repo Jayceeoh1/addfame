@@ -623,7 +623,7 @@ export default function ContractsPage() {
                     <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-1.5">Selectează campania (completează titlu + platformă + livrabile)</label>
                     <select className="field" defaultValue="" onChange={e => applyCampaign(e.target.value, 'colab')}>
                       <option value="">— alege o campanie activă —</option>
-                      {campaigns.map(c => <option key={c.id} value={c.id}>{c.title}{(c.brand_legal_name || c.brand_name) ? ` · ${c.brand_legal_name || c.brand_name}` : ''}</option>)}
+                      <CampaignOptions campaigns={campaigns} />
                     </select>
                   </div>
                 )}
@@ -652,7 +652,7 @@ export default function ContractsPage() {
                     <label className="block text-xs font-black text-gray-500 uppercase tracking-wider mb-1.5">1. Selectează campania (completează automat brand + produs)</label>
                     <select className="field" value={cesForm.campaign_id} onChange={e => selectCesCampaign(e.target.value)}>
                       <option value="">— alege campania —</option>
-                      {campaigns.map(c => <option key={c.id} value={c.id}>{c.title}{(c.brand_legal_name || c.brand_name) ? ` · ${c.brand_legal_name || c.brand_name}` : ''}{(c as any).status === 'COMPLETED' ? ' (încheiată)' : ''}</option>)}
+                      <CampaignOptions campaigns={campaigns} />
                     </select>
                   </div>
                 )}
@@ -730,6 +730,25 @@ export default function ContractsPage() {
         .field:focus { border-color:#f97316; box-shadow:0 0 0 3px rgba(249,115,22,0.1); }
       `}</style>
     </div>
+  )
+}
+
+/** Campaniile în selector: întâi cele active (și pe pauză), apoi cele încheiate, separat, la „Arhivate”. */
+function CampaignOptions({ campaigns }: { campaigns: Campaign[] }) {
+  const label = (c: Campaign) => `${c.title}${(c.brand_legal_name || c.brand_name) ? ` · ${c.brand_legal_name || c.brand_name}` : ''}${c.status === 'PAUSED' ? ' (pe pauză)' : ''}`
+  const active = campaigns.filter(c => c.status !== 'COMPLETED')
+  const archived = campaigns.filter(c => c.status === 'COMPLETED')
+  return (
+    <>
+      <optgroup label={`Active (${active.length})`}>
+        {active.map(c => <option key={c.id} value={c.id}>{label(c)}</option>)}
+      </optgroup>
+      {archived.length > 0 && (
+        <optgroup label={`Arhivate · încheiate (${archived.length})`}>
+          {archived.map(c => <option key={c.id} value={c.id}>{label(c)}</option>)}
+        </optgroup>
+      )}
+    </>
   )
 }
 
