@@ -125,9 +125,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 REVOKE ALL ON FUNCTION public.challenge_rank(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
--- Christmas Race 2026 (22 decembrie – 6 ianuarie), pornit; misiunile se pot modifica din admin
+-- Christmas Race 2026 (22 decembrie – 6 ianuarie), OPRIT până îl pornești din Admin → Concursuri; misiunile se pot modifica din admin
 INSERT INTO public.challenges (slug, name, theme, starts_on, ends_on, enabled, top_n, intro, prizes)
-VALUES ('christmas-race-2026', 'Christmas Race', 'christmas', '2026-12-22', '2027-01-06', true, 20,
+VALUES ('christmas-race-2026', 'Christmas Race', 'christmas', '2026-12-22', '2027-01-06', false, 20,
         'Adună puncte în fiecare zi de sărbători. Primii 5 din clasament câștigă câte un parfum!',
         '[{"place":1,"title":"Parfum"},{"place":2,"title":"Parfum"},{"place":3,"title":"Parfum"},{"place":4,"title":"Parfum"},{"place":5,"title":"Parfum"}]'::jsonb)
 ON CONFLICT (slug) DO NOTHING;
