@@ -3,6 +3,7 @@ import { campaignName } from '@/lib/campaign-name'
 import PartnersShowcase from '@/components/brand/PartnersShowcase'
 import RecentClips from '@/components/brand/RecentClips'
 import BrandReviewCard from '@/components/brand/BrandReviewCard'
+import CreatorFeedbackCard from '@/components/brand/CreatorFeedbackCard'
 import CampaignProcess from '@/components/brand/CampaignProcess'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
@@ -697,6 +698,9 @@ export default function BrandDashboard() {
       <RecentClips />
 
       {campaigns.length > 0 && <CampaignProcess accountId={profile?.id} />}
+
+      {/* CE SPUN CREATORII (feedback după colaborări, din toate campaniile) */}
+      <CreatorFeedbackCard />
 
       {/* RECENZIE DESPRE ADDFAME (doar pentru brandurile care au lucrat deja cu creatori) */}
       {collabs.some((c: any) => c.status === 'COMPLETED') && <BrandReviewCard />}
