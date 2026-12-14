@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS public.challenges (
   prizes      jsonb NOT NULL DEFAULT '[]'::jsonb,
   rules_url   text,
   intro       text,
+  test_emails text[] NOT NULL DEFAULT '{}',
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (ends_on >= starts_on)
@@ -78,6 +79,9 @@ CREATE TABLE IF NOT EXISTS public.challenge_notices (
   created_at     timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (challenge_id, influencer_id, kind, day)
 );
+
+-- pentru teste: un concurs oprit e vizibil doar conturilor din test_emails
+ALTER TABLE public.challenges ADD COLUMN IF NOT EXISTS test_emails text[] NOT NULL DEFAULT '{}';
 
 DO $$ DECLARE t text; BEGIN
   FOREACH t IN ARRAY ARRAY['challenges','challenge_missions','challenge_points','challenge_quiz','challenge_bans','challenge_notices'] LOOP

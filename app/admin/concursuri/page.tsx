@@ -37,7 +37,7 @@ export default function AdminChallengesPage() {
     if (r?.error) { setMsg({ ok: false, text: r.error }); return }
     setD(r)
     const c = r.challenge
-    setForm({ id: c.id, name: c.name, theme: c.theme, starts_on: c.starts_on, ends_on: c.ends_on, enabled: c.enabled, top_n: c.top_n, intro: c.intro || '', rules_url: c.rules_url || '', prizes: (c.prizes || []).length ? c.prizes : blank().prizes })
+    setForm({ id: c.id, name: c.name, theme: c.theme, starts_on: c.starts_on, ends_on: c.ends_on, enabled: c.enabled, top_n: c.top_n, intro: c.intro || '', rules_url: c.rules_url || '', test_emails: (c.test_emails || []).join(', '), prizes: (c.prizes || []).length ? c.prizes : blank().prizes })
     setMissions(r.missions)
     setQuiz((r.quiz || []).map((q: any) => ({ day: q.day, question: q.question, options: [...(q.options || []), '', '', '', ''].slice(0, 4), correct: q.correct, explanation: q.explanation || '' })))
   }, [])
@@ -144,6 +144,7 @@ export default function AdminChallengesPage() {
               <button className="text-sm font-black text-violet-700" onClick={() => setForm({ ...form, prizes: [...form.prizes, { place: form.prizes.length + 1, title: '' }] })}>＋ Încă un premiu</button>
             </div>
           </div>
+          <Field label="Conturi de test (văd concursul chiar dacă e oprit)"><input className={input} value={form.test_emails || ''} onChange={e => setForm({ ...form, test_emails: e.target.value })} placeholder="email1@exemplu.ro, email2@exemplu.ro" /></Field>
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> Concurs pornit (apare creatorilor cu 14 zile înainte de start)</label>
           {!form.id && <p className="text-xs text-gray-500">La un concurs nou se copiază misiunile și punctajele ultimului concurs; le poți schimba după salvare.</p>}
           <button disabled={busy} onClick={saveSettings} className="px-5 py-2.5 rounded-xl bg-violet-600 text-white font-black text-sm disabled:opacity-50">{busy ? 'Se salvează…' : 'Salvează'}</button>

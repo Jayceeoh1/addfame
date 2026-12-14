@@ -14,19 +14,25 @@ const asChallenge = (r: any): Challenge => ({
 })
 
 /** Concursul care rulează azi (pornit și în perioadă). */
-export async function liveChallenge(admin: Admin, today = roToday()): Promise<Challenge | null> {
-  const { data, error } = await admin.from('challenges').select('*')
-    .eq('enabled', true).lte('starts_on', today).gte('ends_on', today)
+const visible = (q: any, email?: string | null) => {
+  const e = String(email || '').trim().toLowerCase()
+  // conturile de test văd și concursurile oprite în care sunt trecute (pentru probe înainte de lansare)
+  return e && /^[^\s,{}"]+@[^\s,{}"]+$/.test(e) ? q.or(`enabled.eq.true,test_emails.cs.{${e}}`) : q.eq('enabled', true)
+}
+
+export async function liveChallenge(admin: Admin, today = roToday(), email?: string | null): Promise<Challenge | null> {
+  const { data, error } = await visible(admin.from('challenges').select('*'), email)
+    .lte('starts_on', today).gte('ends_on', today)
     .order('starts_on', { ascending: false }).limit(1)
   if (error || !data?.length) return null
   return asChallenge(data[0])
 }
 
 /** Concursul de afișat: cel care rulează, următorul (până la 14 zile înainte) sau cel încheiat de curând (7 zile). */
-export async function shownChallenge(admin: Admin, today = roToday()): Promise<Challenge | null> {
-  const live = await liveChallenge(admin, today)
+export async function shownChallenge(admin: Admin, today = roToday(), email?: string | null): Promise<Challenge | null> {
+  const live = await liveChallenge(admin, today, email)
   if (live) return live
-  const { data } = await admin.from('challenges').select('*').eq('enabled', true).order('starts_on', { ascending: true })
+  const { data } = await visible(admin.from('challenges').select('*'), email).order('starts_on', { ascending: true })
   const list = (data || []).map(asChallenge)
   const plus = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
   return list.find(c => c.starts_on > today && plus(today, 14) >= c.starts_on)

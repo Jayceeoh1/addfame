@@ -34,7 +34,7 @@ export async function getChallengeState() {
   const ctx = await me()
   if (!ctx) return { active: false as const }
   const { admin, inf } = ctx
-  const ch = await shownChallenge(admin)
+  const ch = await shownChallenge(admin, undefined, ctx.user.email)
   if (!ch) return { active: false as const }
   const today = roToday()
   const phase = phaseOf(ch, today)
@@ -93,7 +93,7 @@ export async function getChallengeState() {
 export async function getChallengeBoard() {
   const ctx = await me()
   if (!ctx) return { board: [] as any[] }
-  const ch = await shownChallenge(ctx.admin)
+  const ch = await shownChallenge(ctx.admin, undefined, ctx.user.email)
   if (!ch) return { board: [] as any[] }
   const [board, mine] = await Promise.all([boardOf(ctx.admin, ch.id, ch.top_n), rankOf(ctx.admin, ch.id, ctx.inf.id)])
   return { board, me: mine }
@@ -103,7 +103,7 @@ export async function getChallengeBoard() {
 export async function getChallengeLayer() {
   const ctx = await me()
   if (!ctx || ctx.inf.approval_status !== 'approved') return { live: false as const }
-  const ch = await liveChallenge(ctx.admin)
+  const ch = await liveChallenge(ctx.admin, undefined, ctx.user.email)
   if (!ch) return { live: false as const }
   if (await isBanned(ctx.admin, ch.id, ctx.inf.id)) return { live: false as const }
   const today = roToday()
@@ -122,7 +122,7 @@ export async function getChallengeLayer() {
 export async function getChallengeSummary() {
   const ctx = await me()
   if (!ctx) return { active: false as const }
-  const ch = await shownChallenge(ctx.admin)
+  const ch = await shownChallenge(ctx.admin, undefined, ctx.user.email)
   if (!ch) return { active: false as const }
   const r = await rankOf(ctx.admin, ch.id, ctx.inf.id)
   return { active: true as const, name: ch.name, theme: ch.theme, phase: phaseOf(ch), starts_on: ch.starts_on, ends_on: ch.ends_on, prizes: ch.prizes.length, ...r }
@@ -133,7 +133,7 @@ export async function getChallengeSummary() {
 async function liveCtx() {
   const ctx = await me()
   if (!ctx) return { error: 'Intră în contul de creator.' as const }
-  const ch = await liveChallenge(ctx.admin)
+  const ch = await liveChallenge(ctx.admin, undefined, ctx.user.email)
   if (!ch) return { error: 'Concursul nu rulează acum.' as const }
   if (ctx.inf.approval_status !== 'approved') return { error: 'Participă doar profilurile aprobate.' as const }
   return { ...ctx, ch, missions: await missionsOf(ctx.admin, ch.id) }
@@ -295,7 +295,7 @@ export async function adminGetChallenge(id: string) {
 
 export async function adminSaveChallenge(input: {
   id?: string; slug?: string; name: string; theme: string; starts_on: string; ends_on: string; enabled: boolean;
-  top_n: number; intro?: string | null; rules_url?: string | null; prizes: { place: number; title: string; image?: string | null }[]
+  top_n: number; intro?: string | null; rules_url?: string | null; test_emails?: string; prizes: { place: number; title: string; image?: string | null }[]
 }) {
   const auth = await requireAdmin()
   if ('error' in auth) return auth
@@ -308,6 +308,7 @@ export async function adminSaveChallenge(input: {
     enabled: !!input.enabled, top_n: Math.max(3, Math.min(100, Math.round(Number(input.top_n) || 20))),
     intro: input.intro ? String(input.intro).slice(0, 400) : null,
     rules_url: input.rules_url ? String(input.rules_url).slice(0, 300) : null,
+    test_emails: String(input.test_emails || '').split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(e => /^[^\s@]+@[^\s@]+$/.test(e)).slice(0, 20),
     prizes: (input.prizes || []).filter(p => String(p.title || '').trim()).slice(0, 20)
       .map((p, i) => ({ place: Number(p.place) || i + 1, title: String(p.title).trim().slice(0, 120), image: p.image ? String(p.image).slice(0, 400) : null })),
     updated_at: new Date().toISOString(),
