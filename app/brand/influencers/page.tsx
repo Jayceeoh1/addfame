@@ -16,7 +16,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import Link from 'next/link'
 import { INFLUENCER_NICHES } from '@/lib/constants/registration'
-import { TIERS, creatorTier, parseCount } from '@/lib/tiers'
+import { TIERS, creatorTier, parseCount, UNVERIFIED_STYLE } from '@/lib/tiers'
+
+/** Filtrul pentru creatorii fără categorie (sub 1.000 sau fără număr de urmăritori). */
+const NO_TIER = 'none'
 import TierChip from '@/components/shared/TierChip'
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -678,7 +681,7 @@ export default function BrandInfluencersPage() {
   // Câți creatori are fiecare categorie (doar Instagram conectat)
   const tierCounts = useMemo(() => {
     const c: Record<string, number> = {}
-    for (const i of influencers) { const t = creatorTier(i); if (t) c[t.key] = (c[t.key] || 0) + 1 }
+    for (const i of influencers) { const t = creatorTier(i); const k = t ? t.key : NO_TIER; c[k] = (c[k] || 0) + 1 }
     return c
   }, [influencers])
   const toggleTier = (k: string) => setTierFilter(prev => prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k])
@@ -708,7 +711,7 @@ export default function BrandInfluencersPage() {
       if (max > 0) list = list.filter(i => reachOf(i) <= max)
     }
     if (verifiedOnly) list = list.filter(i => i.is_verified)
-    if (tierFilter.length) list = list.filter(i => { const t = creatorTier(i); return !!t && tierFilter.includes(t.key) })
+    if (tierFilter.length) list = list.filter(i => { const t = creatorTier(i); return tierFilter.includes(t ? t.key : NO_TIER) })
     if (scoreFilter !== 'Toate nivelurile') {
       const scoreMap: Record<string, number[]> = {
         'Starter': [0, 199],
@@ -909,7 +912,10 @@ export default function BrandInfluencersPage() {
             <div style={{ marginTop: 14 }}>
               <div className="bu-label" style={{ marginBottom: 8 }}>Categorie</div>
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2 }}>
-                <button type="button" onClick={() => setTierFilter([])} className={`bu-pill${tierFilter.length === 0 ? ' on' : ''}`} style={{ height: 40, flex: '0 0 auto' }}>Toate</button>
+                <button type="button" onClick={() => setTierFilter([])} className={`bu-pill${tierFilter.length === 0 ? ' on' : ''}`} style={{ height: 40, flex: '0 0 auto', gap: 6 }}>
+                  Toate
+                  {influencers.length > 0 && <span style={{ fontSize: 11, fontWeight: 800, padding: '1px 7px', borderRadius: 999, background: tierFilter.length === 0 ? 'rgba(255,255,255,.2)' : '#f1f0f8', color: 'inherit' }}>{influencers.length}</span>}
+                </button>
                 {TIERS.map(t => {
                   const on = tierFilter.includes(t.key)
                   return (
@@ -921,10 +927,21 @@ export default function BrandInfluencersPage() {
                     </button>
                   )
                 })}
+                {(tierCounts[NO_TIER] || 0) > 0 && (() => {
+                  const on = tierFilter.includes(NO_TIER)
+                  return (
+                    <button type="button" onClick={() => toggleTier(NO_TIER)} aria-pressed={on} title="Creatori noi sau cu sub 1.000 de urmăritori ori fără număr de urmăritori completat"
+                      className={`bu-pill${on ? ' on' : ''}`} style={{ height: 40, flex: '0 0 auto', gap: 6 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#a7a3c4', flex: 'none' }} />
+                      Fără categorie
+                      <span style={{ fontSize: 11, fontWeight: 800, padding: '1px 7px', borderRadius: 999, background: UNVERIFIED_STYLE.bg, color: UNVERIFIED_STYLE.fg }}>{tierCounts[NO_TIER]}</span>
+                    </button>
+                  )
+                })()}
               </div>
               {tierFilter.length > 0 && (
                 <p className="bu-muted bu-xs" style={{ margin: '8px 0 0' }}>
-                  {tierFilter.map(k => TIERS.find(t => t.key === k)).filter(Boolean).map(t => `${t!.label}: ${t!.range}`).join(' · ')} urmăritori · include și nivelurile estimate din numărul introdus de creator
+                  {[...tierFilter.map(k => TIERS.find(t => t.key === k)).filter(Boolean).map(t => `${t!.label}: ${t!.range} urmăritori`), ...(tierFilter.includes(NO_TIER) ? ['Fără categorie: sub 1.000 sau fără număr de urmăritori'] : [])].join(' · ')} · include și nivelurile estimate din numărul introdus de creator
                 </p>
               )}
             </div>
@@ -1012,7 +1029,7 @@ export default function BrandInfluencersPage() {
               {displayed.length > ITEMS_PER_PAGE && (
                 <div className="bu-row" style={{ justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="bu-btn" style={{ height: 44 }}>← Anterior</button>
-                  {Array.from({ length: Math.min(5, Math.ceil(displayed.length / ITEMS_PER_PAGE)) }, (_, i) => i + 1).map(page => (
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => Math.min(Math.max(1, currentPage - 2), Math.max(1, totalPages - 4)) + i).map(page => (
                     <button key={page} onClick={() => setCurrentPage(page)} className={`bu-btn${currentPage === page ? ' p' : ''}`} style={{ width: 44, padding: 0, height: 44 }}>{page}</button>
                   ))}
                   <button onClick={() => setCurrentPage(p => Math.min(Math.ceil(displayed.length / ITEMS_PER_PAGE), p + 1))} disabled={currentPage >= Math.ceil(displayed.length / ITEMS_PER_PAGE)} className="bu-btn" style={{ height: 44 }}>Următor →</button>
