@@ -32,9 +32,10 @@ export default function ChallengeLayer() {
     reduce.current = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     getChallengeLayer().then(l => {
       setLayer(l)
-      if (l.live && store.get('af-ch-in') !== l.today) {
+      // o dată pe zi per cont (în același browser pot intra mai multe conturi)
+      if (l.live && store.get(`af-ch-in-${l.me}`) !== l.today) {
         challengeCheckIn().then(r => {
-          store.set('af-ch-in', l.today)
+          store.set(`af-ch-in-${l.me}`, l.today)
           const pts = (r.gained || []).reduce((s, g) => s + g.points, 0)
           if (pts > 0) pop(window.innerWidth / 2, 110, `+${pts} puncte azi ${themeOf(l.theme).emoji}`)
         }).catch(() => {})

@@ -115,7 +115,7 @@ export async function getChallengeLayer() {
       .eq('challenge_id', ch.id).eq('influencer_id', ctx.inf.id).eq('mission', 'hidden_item').eq('day', today)
     if (!count) { const s = hiddenSpot(ch.id, ctx.inf.id, today); hidden = { path: s.path, x: s.x, y: s.y } }
   }
-  return { live: true as const, name: ch.name, theme: ch.theme, today, hidden, runner: has('runner') || has('golden_runner') }
+  return { live: true as const, me: ctx.inf.id as string, name: ch.name, theme: ch.theme, today, hidden, runner: has('runner') || has('golden_runner') }
 }
 
 /** Pentru cardul din dashboard: concursul afișat și locul creatorului. */
