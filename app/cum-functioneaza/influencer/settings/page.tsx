@@ -609,7 +609,7 @@ function SettingsPageInner() {
       if (!res.ok) throw new Error(data.error || 'Eroare la ștergere')
       // Delogare și redirect
       const supabase = createClient()
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       router.replace('/auth/login')
     } catch (err: any) {
       setSaveError(err.message || 'Eroare la ștergerea contului.')
@@ -620,7 +620,7 @@ function SettingsPageInner() {
 
   async function handleLogout() {
     const supabase = createClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     router.replace('/auth/login')
   }
 

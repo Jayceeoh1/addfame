@@ -34,7 +34,7 @@ export default function BrandMorePage() {
   }, [])
 
   const logout = async () => {
-    await createClient().auth.signOut()
+    await createClient().auth.signOut({ scope: 'local' })
     router.replace('/auth/login')
   }
 

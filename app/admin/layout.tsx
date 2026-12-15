@@ -101,7 +101,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => { setDrawer(false) }, [pathname])
 
-  const logout = async () => { await createClient().auth.signOut(); router.replace('/auth/login') }
+  const logout = async () => { await createClient().auth.signOut({ scope: 'local' }); router.replace('/auth/login') }
   const isActive = (href: string) => href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(href + '/')
   const groups = GROUPS.map(g => ({ ...g, items: g.items.filter(i => !i.superAdminOnly || isSuperAdmin) })).filter(g => g.items.length)
   const current = groups.flatMap(g => g.items.map(i => ({ ...i, group: g.title }))).find(i => isActive(i.href))

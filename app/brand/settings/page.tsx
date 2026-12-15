@@ -400,7 +400,7 @@ export default function BrandSettingsPage() {
       const body = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(body.error || 'Ștergerea contului a eșuat.')
       const supabase = createClient()
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       router.replace('/auth/login')
     } catch (err: any) {
       setSaveError(err.message || 'Nu am putut șterge contul.')
@@ -411,7 +411,7 @@ export default function BrandSettingsPage() {
 
   async function handleLogout() {
     const supabase = createClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     router.replace('/auth/login')
   }
 

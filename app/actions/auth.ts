@@ -149,7 +149,7 @@ export async function login(email: string, password: string) {
       // Profile row is missing — this happens when registration was interrupted
       // after the auth user was created but before the influencer/brand row was saved.
       // Sign the user out so they start fresh, then redirect them to re-register.
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       return {
         error: `Your ${userRole} profile is incomplete. Please register again to finish setting up your account.`,
         missingProfile: true
@@ -510,7 +510,7 @@ export async function logout() {
   try {
     const supabase = await createClient()
 
-    const { error } = await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
 
     if (error) {
       return { error: error.message }

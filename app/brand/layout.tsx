@@ -70,7 +70,7 @@ export default function BrandLayout({ children }: { children: React.ReactNode })
   }, [])
 
   const logout = async () => {
-    await createClient().auth.signOut()
+    await createClient().auth.signOut({ scope: 'local' })
     router.replace('/auth/login')
   }
 

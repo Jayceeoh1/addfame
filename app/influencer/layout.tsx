@@ -184,7 +184,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
   }, [])
 
   const logout = async () => {
-    await createClient().auth.signOut()
+    await createClient().auth.signOut({ scope: 'local' })
     router.replace('/auth/login')
   }
 
