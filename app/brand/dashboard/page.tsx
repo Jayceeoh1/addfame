@@ -341,7 +341,7 @@ export default function BrandDashboard() {
   // ── De făcut acum (în ordinea urgenței) ──
   const todos: Todo[] = []
   if (verification === 'rejected') todos.push({ key: 'verify-rej', title: 'Verificarea brandului a fost respinsă', sub: profile?.verification_rejection_reason ? `Motiv: ${profile.verification_rejection_reason}` : 'Actualizează detaliile și retrimite', href: '/brand/verify', cta: 'Retrimite', tone: 'danger', icon: XCircle })
-  if (reviewQueue.length > 0) todos.push({ key: 'review', title: `${plural(reviewQueue.length, 'postare', 'postări')} de aprobat`, sub: campaignNames(reviewQueue), href: '/brand/collaborations?tab=review', cta: 'Revizuiește', tone: 'primary', icon: Eye })
+  if (reviewQueue.length > 0) todos.push({ key: 'review', title: `${plural(reviewQueue.length, 'postare publicată', 'postări publicate')} de confirmat`, sub: campaignNames(reviewQueue), href: '/brand/collaborations?tab=review', cta: 'Revizuiește', tone: 'primary', icon: Eye })
   if (newApplications.length > 0) todos.push({ key: 'apps', title: `${plural(newApplications.length, 'aplicare nouă', 'aplicări noi')}`, sub: campaignNames(newApplications), href: '/brand/collaborations?tab=applied', cta: 'Alege creatori', tone: 'blue', icon: UserPlus })
   closingSoon.slice(0, 2).forEach(({ c, d }) => {
     const taken = collabs.filter(x => x.campaign_id === c.id && isSelected(x)).length

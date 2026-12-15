@@ -215,9 +215,9 @@ export default function DraftReview({ collabId, role, canUpload = true, required
     else if (st === 'changes') { title = 'Brandul cere modificări'; body = nComments ? `${nComments} ${nComments === 1 ? 'comentariu' : 'comentarii'} pe video. Refă clipul și încarcă varianta nouă.` : 'Refă clipul și încarcă varianta nouă.'; cta = 'Vezi modificările și încarcă varianta nouă' }
     else { title = 'Material aprobat'; body = 'Poți posta exact varianta aprobată.'; cta = 'Vezi materialul'; primary = false }
   } else {
-    if (st === 'pending') { title = 'Material de verificat'; body = `Creatorul a trimis versiunea ${draft!.version}. Aprob-o sau cere modificări.`; cta = 'Verifică materialul' }
+    if (st === 'pending') { title = 'Pasul ① · Clip de verificat (încă nepostat)'; body = `Creatorul ți-a trimis clipul (versiunea ${draft!.version}) ÎNAINTE să-l posteze. Aprobă-l sau cere modificări. După ce îl postează, vei confirma separat postarea live (pasul ②).`; cta = 'Verifică clipul' }
     else if (st === 'changes') { title = 'Ai cerut modificări'; body = 'Aștepți varianta nouă de la creator.'; cta = 'Vezi materialul'; primary = false }
-    else { title = 'Material aprobat'; body = 'Poți descărca materialul oricând în următoarele zile.'; cta = 'Vezi materialul'; primary = false }
+    else { title = 'Pasul ① gata · Clip aprobat'; body = 'Urmează pasul ②: după ce creatorul postează, confirmi postarea live. Poți descărca clipul oricând în următoarele zile.'; cta = 'Vezi clipul'; primary = false }
   }
   const tone = offerExtra ? T.none : T[st]
 
@@ -346,10 +346,10 @@ export default function DraftReview({ collabId, role, canUpload = true, required
                   ) : (
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                       <button type="button" style={{ ...btn(false), flex: 1, minWidth: 140 }} onClick={() => setAskChanges(true)}>Cere modificări</button>
-                      <button type="button" style={{ ...btn(true), flex: 1.4, minWidth: 160 }} disabled={busy} onClick={() => review('approve')}>Aprobă materialul</button>
+                      <button type="button" style={{ ...btn(true), flex: 1.4, minWidth: 160 }} disabled={busy} onClick={() => review('approve')}>Aprobă clipul</button>
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: '#6a6690', textAlign: 'center' }}>Aprobarea materialului nu eliberează plata.</div>
+                  <div style={{ fontSize: 12, color: '#6a6690', textAlign: 'center' }}>Aprobarea clipului nu finalizează colaborarea: creatorul îl postează, apoi confirmi postarea (pasul ②).</div>
                 </>
               )}
 

@@ -297,7 +297,7 @@ function DeliverableReview({ collab, onUpdated }: { collab: any; onUpdated: (id:
         <div className="cl-btns">
           <button onClick={approve} disabled={loading} className="bu-btn p big">
             {loading ? <Loader2 size={16} className="cl-spin" /> : <Check size={16} strokeWidth={2.6} />}
-            {loading ? 'Se procesează…' : amount ? `Aprobă și plătește ${Number(amount).toLocaleString('ro-RO')} RON` : 'Aprobă & Eliberează plata'}
+            {loading ? 'Se procesează…' : amount ? `Confirmă postarea și plătește ${Number(amount).toLocaleString('ro-RO')} RON` : 'Confirmă postarea · finalizează'}
           </button>
           <button onClick={() => setShowReject(true)} disabled={loading} className="bu-btn big">
             Cere modificări
@@ -345,8 +345,8 @@ function collabStatus(c: any): Pastel {
   if (c.status === 'REJECTED') return { label: 'Refuzat', ...GRY }
   if (c.status === 'CANCELLED') return { label: 'Anulat', ...GRY }
   if (c.status === 'ACTIVE') {
-    if (isPendingReview(c)) return { label: 'Postare de aprobat', ...AMB }
-    if (draftToReview(c)) return { label: '🎬 Material de verificat', ...AMB, draft: true } as Pastel
+    if (isPendingReview(c)) return { label: '② Postare publicată: confirmă', ...AMB }
+    if (draftToReview(c)) return { label: '① Clip de verificat (nepostat)', ...AMB, draft: true } as Pastel
     if (c.draft_status === 'changes_requested' && !c.deliverable_submitted_at) return { label: 'Material: modificări cerute', ...ORG }
     const sub = getSubStatus(c)
     if (sub && sub.label.includes('Întârziat')) return { label: 'Întârziat', ...ORG }
@@ -986,8 +986,8 @@ export default function BrandCollaborations() {
                 <button className="bu-btn danger" onClick={() => doAction(c.id, 'REJECTED')} disabled={busy}>Refuză</button>
               </>
             )}
-            {c.status === 'ACTIVE' && pend && <button className="bu-btn p" onClick={() => openReview(c)}>Revizuiește</button>}
-            {dpend && <button className="bu-btn p" onClick={() => setExpandedId(isExp ? null : c.id)}>Vezi materialul</button>}
+            {c.status === 'ACTIVE' && pend && <button className="bu-btn p" onClick={() => openReview(c)}>Confirmă postarea</button>}
+            {dpend && <button className="bu-btn p" onClick={() => setExpandedId(isExp ? null : c.id)}>Verifică clipul</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && needsAwb(c) && <button className="bu-btn p" onClick={() => openAwb(c.id)}>Marchează ca trimis</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && !needsAwb(c) && <Link href={`/brand/inbox?collab=${c.id}`} className="bu-btn">Deschide chat</Link>}
             {c.status === 'INVITED' && <Link href={`/brand/inbox?collab=${c.id}`} className="bu-btn">Deschide chat</Link>}
@@ -1203,7 +1203,8 @@ export default function BrandCollaborations() {
         <div className="bu-col" style={{ gap: 4, minWidth: 0 }}>
           <h1>Colaborări</h1>
           <p style={{ margin: 0, color: '#4a4770' }}>
-            {pendingReviews > 0 && <><b style={{ color: '#5a35e6' }}>{pendingReviews} {pendingReviews === 1 ? 'postare' : 'postări'}</b> de aprobat · </>}
+            {draftsToReview > 0 && <><b style={{ color: '#5a35e6' }}>{draftsToReview} {draftsToReview === 1 ? 'clip' : 'clipuri'}</b> de verificat înainte de postare · </>}
+            {reviewItems.length > 0 && <><b style={{ color: '#5a35e6' }}>{reviewItems.length} {reviewItems.length === 1 ? 'postare publicată' : 'postări publicate'}</b> de confirmat · </>}
             {counts.Applied > 0 && <>{counts.Applied} {counts.Applied === 1 ? 'aplicare nouă' : 'aplicări noi'} · </>}
             {awbQueue.length > 0 && <>{awbQueue.length} {awbQueue.length === 1 ? 'pachet' : 'pachete'} de trimis · </>}
             {collabs.length} în total
@@ -1248,9 +1249,9 @@ export default function BrandCollaborations() {
           <span className="bu-ico" style={{ background: '#fff1c2', color: '#854d0e', fontSize: 18 }}>🎬</span>
           <div className="cl-col" style={{ flex: 1, minWidth: 200 }}>
             <b className="bu-sm" style={{ color: '#854d0e' }}>
-              {draftsToReview === 1 ? '1 material așteaptă verificarea ta' : `${draftsToReview} materiale așteaptă verificarea ta`}
+              Pasul ① · {draftsToReview === 1 ? '1 clip așteaptă verificarea ta, ÎNAINTE de postare' : `${draftsToReview} clipuri așteaptă verificarea ta, ÎNAINTE de postare`}
             </b>
-            <span className="bu-xs" style={{ color: '#854d0e' }}>Creatorii nu postează până nu aprobi sau ceri modificări. Răspunde de preferat în 48 de ore.</span>
+            <span className="bu-xs" style={{ color: '#854d0e' }}>Clipul nu e încă postat. Verifică-l și aprobă-l sau cere modificări. Creatorul îl postează abia după aprobarea ta. Răspunde de preferat în 48 de ore.</span>
           </div>
           <button className="bu-btn p" onClick={() => setTab('Pending Review')}>Vezi materialele</button>
         </div>
@@ -1281,7 +1282,7 @@ export default function BrandCollaborations() {
                 <div className="bu-row" style={{ gap: 10, minWidth: 0 }}>
                   <span className="bu-ico" style={{ width: 32, height: 32, borderRadius: 10, background: '#5a35e6', color: '#fff' }}><Eye size={17} /></span>
                   <b className="bu-d" style={{ fontSize: 18 }}>
-                    {reviewItems.length === 1 ? '1 postare așteaptă' : `${reviewItems.length} postări așteaptă`} aprobarea ta
+                    Pasul ② · {reviewItems.length === 1 ? '1 postare publicată așteaptă' : `${reviewItems.length} postări publicate așteaptă`} confirmarea ta
                   </b>
                 </div>
                 <div className="bu-row" style={{ gap: 6 }}>
@@ -1298,6 +1299,7 @@ export default function BrandCollaborations() {
                   )}
                 </div>
               </div>
+              <p className="bu-sm" style={{ margin: '-4px 0 12px', color: '#4a4770' }}>Clipul e <b>deja postat</b> pe contul creatorului. Deschide postarea și confirmă că e corectă: așa se finalizează colaborarea. Nu e o a doua aprobare a clipului, ci verificarea postării live.</p>
               <div className="cl-rvb">
                 <a href={reviewCur.deliverable_url} target="_blank" rel="noopener noreferrer" className="cl-thumb" aria-label="Deschide postarea">
                   <span className="cl-play"><Play size={22} fill="#fff" /></span>
