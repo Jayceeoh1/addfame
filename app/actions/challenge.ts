@@ -210,7 +210,8 @@ export async function claimHiddenItem(path: string) {
   if ('error' in c) return { error: c.error }
   const today = roToday()
   const spot = hiddenSpot(c.ch.id, c.inf.id, today)
-  if (String(path || '').split('?')[0] !== spot.path) return { error: 'Nu e aici.' }
+  const at = String(path || '').split('?')[0]
+  if (at !== spot.path && !at.startsWith(spot.path + '/')) return { error: 'Nu e aici.' }
   const r = await award(c.admin, c.ch, c.inf.id, 'hidden_item', { ref: today, mission: mission(c.missions, 'hidden_item') })
   if (r.ok) return { success: true as const, points: r.points }
   return { error: r.reason === 'duplicate' || r.reason === 'limit' ? 'L-ai găsit deja azi.' : 'Nu am putut salva.' }

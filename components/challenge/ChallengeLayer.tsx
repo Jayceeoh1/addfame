@@ -91,7 +91,7 @@ export default function ChallengeLayer() {
 
   if (!layer?.live) return null
   const t = themeOf(layer.theme)
-  const showHidden = !!layer.hidden && !hiddenGone && path === layer.hidden.path
+  const showHidden = !!layer.hidden && !hiddenGone && (path === layer.hidden.path || path.startsWith(layer.hidden.path + '/'))
 
   return (
     <>
