@@ -42,14 +42,16 @@ function getSubStatus(c: any) {
   return null
 }
 
-const TABS = ['All', 'Applied', 'Invited', 'Active', 'Pending Review', 'Completed', 'Declined'] as const
+const TABS = ['All', 'Applied', 'Invited', 'Active', 'Drafts', 'Pending Review', 'Completed', 'Declined'] as const
 type Tab = typeof TABS[number]
 const TAB_FILTER: Record<Tab, (c: any) => boolean> = {
   'All':            c => true,
   'Applied':        c => c.status === 'PENDING',
   'Invited':        c => c.status === 'INVITED',
   'Active':         c => c.status === 'ACTIVE',
-  'Pending Review': c => (c.status === 'ACTIVE' && !!c.deliverable_submitted_at && !c.deliverable_approved_at && !c.deliverable_rejected_at) || c.draft_status === 'pending',
+  // Verificare = clipul încărcat ÎNAINTE de postare; Aprobare = postarea publicată
+  'Drafts':         c => c.draft_status === 'pending',
+  'Pending Review': c => c.status === 'ACTIVE' && !!c.deliverable_submitted_at && !c.deliverable_approved_at && !c.deliverable_rejected_at,
   'Completed':      c => c.status === 'COMPLETED',
   'Declined':       c => c.status === 'REJECTED',
 }
@@ -297,7 +299,7 @@ function DeliverableReview({ collab, onUpdated }: { collab: any; onUpdated: (id:
         <div className="cl-btns">
           <button onClick={approve} disabled={loading} className="bu-btn p big">
             {loading ? <Loader2 size={16} className="cl-spin" /> : <Check size={16} strokeWidth={2.6} />}
-            {loading ? 'Se procesează…' : amount ? `Confirmă postarea și plătește ${Number(amount).toLocaleString('ro-RO')} RON` : 'Confirmă postarea · finalizează'}
+            {loading ? 'Se procesează…' : amount ? `Aprobă postarea și plătește ${Number(amount).toLocaleString('ro-RO')} RON` : 'Aprobă postarea'}
           </button>
           <button onClick={() => setShowReject(true)} disabled={loading} className="bu-btn big">
             Cere modificări
@@ -313,10 +315,10 @@ function DeliverableReview({ collab, onUpdated }: { collab: any; onUpdated: (id:
 
 // ─── Helpers de afișare (design "Centrul de comandă") ────────────────────────
 const TAB_LABEL: Record<Tab, string> = {
-  'All': 'Toate', 'Pending Review': 'De revizuit', 'Applied': 'Aplicări', 'Invited': 'Invitate',
+  'All': 'Toate', 'Drafts': 'Clipuri de verificat', 'Pending Review': 'Postări de aprobat', 'Applied': 'Aplicări', 'Invited': 'Invitate',
   'Active': 'Active', 'Completed': 'Finalizate', 'Declined': 'Refuzate',
 }
-const TAB_ORDER: Tab[] = ['All', 'Pending Review', 'Applied', 'Invited', 'Active', 'Completed', 'Declined']
+const TAB_ORDER: Tab[] = ['All', 'Drafts', 'Pending Review', 'Applied', 'Invited', 'Active', 'Completed', 'Declined']
 const STEPS = ['Selectat', 'Pachet', 'Postare', 'Aprobare', 'Gata']
 
 // Draft video trimis de creator și neverificat încă de brand
@@ -345,8 +347,8 @@ function collabStatus(c: any): Pastel {
   if (c.status === 'REJECTED') return { label: 'Refuzat', ...GRY }
   if (c.status === 'CANCELLED') return { label: 'Anulat', ...GRY }
   if (c.status === 'ACTIVE') {
-    if (isPendingReview(c)) return { label: '② Postare publicată: confirmă', ...AMB }
-    if (draftToReview(c)) return { label: '① Clip de verificat (nepostat)', ...AMB, draft: true } as Pastel
+    if (isPendingReview(c)) return { label: 'Postare de aprobat', ...AMB }
+    if (draftToReview(c)) return { label: '🎬 Clip de verificat', ...AMB, draft: true } as Pastel
     if (c.draft_status === 'changes_requested' && !c.deliverable_submitted_at) return { label: 'Material: modificări cerute', ...ORG }
     const sub = getSubStatus(c)
     if (sub && sub.label.includes('Întârziat')) return { label: 'Întârziat', ...ORG }
@@ -463,7 +465,7 @@ export default function BrandCollaborations() {
   // Linkuri directe din dashboard: /brand/collaborations?tab=review | applied | active
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab')
-    const map: Record<string, Tab> = { review: 'Pending Review', applied: 'Applied', active: 'Active', completed: 'Completed', invited: 'Invited' }
+    const map: Record<string, Tab> = { review: 'Pending Review', verificare: 'Drafts', drafts: 'Drafts', applied: 'Applied', active: 'Active', completed: 'Completed', invited: 'Invited' }
     // filtrul se aplică, dar vizualizarea pe campanii rămâne (brandul vede din ce campanie e fiecare)
     if (t && map[t]) setTab(map[t])
   }, [])
@@ -705,7 +707,8 @@ export default function BrandCollaborations() {
     'Applied':        collabs.filter(c => c.status === 'PENDING').length,
     'Invited':        collabs.filter(c => c.status === 'INVITED').length,
     'Active':         collabs.filter(c => c.status === 'ACTIVE').length,
-    'Pending Review': pendingReviews,
+    'Drafts':         collabs.filter(draftToReview).length,
+    'Pending Review': collabs.filter(isPendingReview).length,
     'Completed':      collabs.filter(c => c.status === 'COMPLETED').length,
     'Declined':       collabs.filter(c => c.status === 'REJECTED').length,
   }
@@ -986,7 +989,7 @@ export default function BrandCollaborations() {
                 <button className="bu-btn danger" onClick={() => doAction(c.id, 'REJECTED')} disabled={busy}>Refuză</button>
               </>
             )}
-            {c.status === 'ACTIVE' && pend && <button className="bu-btn p" onClick={() => openReview(c)}>Confirmă postarea</button>}
+            {c.status === 'ACTIVE' && pend && <button className="bu-btn p" onClick={() => openReview(c)}>Aprobă postarea</button>}
             {dpend && <button className="bu-btn p" onClick={() => setExpandedId(isExp ? null : c.id)}>Verifică clipul</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && needsAwb(c) && <button className="bu-btn p" onClick={() => openAwb(c.id)}>Marchează ca trimis</button>}
             {c.status === 'ACTIVE' && !pend && !dpend && !needsAwb(c) && <Link href={`/brand/inbox?collab=${c.id}`} className="bu-btn">Deschide chat</Link>}
@@ -1203,8 +1206,8 @@ export default function BrandCollaborations() {
         <div className="bu-col" style={{ gap: 4, minWidth: 0 }}>
           <h1>Colaborări</h1>
           <p style={{ margin: 0, color: '#4a4770' }}>
-            {draftsToReview > 0 && <><b style={{ color: '#5a35e6' }}>{draftsToReview} {draftsToReview === 1 ? 'clip' : 'clipuri'}</b> de verificat înainte de postare · </>}
-            {reviewItems.length > 0 && <><b style={{ color: '#5a35e6' }}>{reviewItems.length} {reviewItems.length === 1 ? 'postare publicată' : 'postări publicate'}</b> de confirmat · </>}
+            {draftsToReview > 0 && <><b style={{ color: '#5a35e6' }}>{draftsToReview} {draftsToReview === 1 ? 'clip' : 'clipuri'}</b> de verificat · </>}
+            {reviewItems.length > 0 && <><b style={{ color: '#5a35e6' }}>{reviewItems.length} {reviewItems.length === 1 ? 'postare' : 'postări'}</b> de aprobat · </>}
             {counts.Applied > 0 && <>{counts.Applied} {counts.Applied === 1 ? 'aplicare nouă' : 'aplicări noi'} · </>}
             {awbQueue.length > 0 && <>{awbQueue.length} {awbQueue.length === 1 ? 'pachet' : 'pachete'} de trimis · </>}
             {collabs.length} în total
@@ -1244,16 +1247,16 @@ export default function BrandCollaborations() {
       )}
 
       {/* Drafturi video care așteaptă brandul */}
-      {draftsToReview > 0 && tab !== 'Pending Review' && (
+      {draftsToReview > 0 && tab !== 'Drafts' && (
         <div className="cl-note amber" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', padding: 16, borderRadius: 16 }}>
           <span className="bu-ico" style={{ background: '#fff1c2', color: '#854d0e', fontSize: 18 }}>🎬</span>
           <div className="cl-col" style={{ flex: 1, minWidth: 200 }}>
             <b className="bu-sm" style={{ color: '#854d0e' }}>
-              Pasul ① · {draftsToReview === 1 ? '1 clip așteaptă verificarea ta, ÎNAINTE de postare' : `${draftsToReview} clipuri așteaptă verificarea ta, ÎNAINTE de postare`}
+              {draftsToReview === 1 ? '1 clip de verificat' : `${draftsToReview} clipuri de verificat`} · încă nepostate
             </b>
             <span className="bu-xs" style={{ color: '#854d0e' }}>Clipul nu e încă postat. Verifică-l și aprobă-l sau cere modificări. Creatorul îl postează abia după aprobarea ta. Răspunde de preferat în 48 de ore.</span>
           </div>
-          <button className="bu-btn p" onClick={() => setTab('Pending Review')}>Vezi materialele</button>
+          <button className="bu-btn p" onClick={() => setTab('Drafts')}>Vezi clipurile</button>
         </div>
       )}
 
@@ -1282,7 +1285,7 @@ export default function BrandCollaborations() {
                 <div className="bu-row" style={{ gap: 10, minWidth: 0 }}>
                   <span className="bu-ico" style={{ width: 32, height: 32, borderRadius: 10, background: '#5a35e6', color: '#fff' }}><Eye size={17} /></span>
                   <b className="bu-d" style={{ fontSize: 18 }}>
-                    Pasul ② · {reviewItems.length === 1 ? '1 postare publicată așteaptă' : `${reviewItems.length} postări publicate așteaptă`} confirmarea ta
+                    {reviewItems.length === 1 ? '1 postare de aprobat' : `${reviewItems.length} postări de aprobat`}
                   </b>
                 </div>
                 <div className="bu-row" style={{ gap: 6 }}>
@@ -1299,7 +1302,7 @@ export default function BrandCollaborations() {
                   )}
                 </div>
               </div>
-              <p className="bu-sm" style={{ margin: '-4px 0 12px', color: '#4a4770' }}>Clipul e <b>deja postat</b> pe contul creatorului. Deschide postarea și confirmă că e corectă: așa se finalizează colaborarea. Nu e o a doua aprobare a clipului, ci verificarea postării live.</p>
+              <p className="bu-sm" style={{ margin: '-4px 0 12px', color: '#4a4770' }}>Clipul e <b>deja postat</b> pe contul creatorului. Deschide postarea și aprob-o: așa se finalizează colaborarea. Clipurile încă nepostate le găsești separat, la <b>Clipuri de verificat</b>.</p>
               <div className="cl-rvb">
                 <a href={reviewCur.deliverable_url} target="_blank" rel="noopener noreferrer" className="cl-thumb" aria-label="Deschide postarea">
                   <span className="cl-play"><Play size={22} fill="#fff" /></span>

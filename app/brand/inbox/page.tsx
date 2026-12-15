@@ -424,7 +424,7 @@ function InboxContent() {
               <b>{selected.campaign?.title || 'Fără campanie'}</b>
               <div className="bu-row" style={{ gap: 8, flexWrap: 'wrap' }}>
                 <span className="bu-chip" style={{ background: statusChip(selected).bg, color: statusChip(selected).fg }}>{statusChip(selected).label}</span>
-                {needsReview(selected) && <span className="bu-chip" style={{ background: '#fff1c2', color: '#854d0e' }}>Postare publicată de confirmat</span>}
+                {needsReview(selected) && <span className="bu-chip" style={{ background: '#fff1c2', color: '#854d0e' }}>Postare de aprobat</span>}
               </div>
             </div>
             <div className="bu-col" style={{ gap: 8 }}>
