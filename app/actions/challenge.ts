@@ -62,6 +62,21 @@ export async function getChallengeState() {
     }
   }
 
+  // invitațiile făcute în perioada concursului (câți s-au înscris cu codul tău și câți au adus deja puncte)
+  const since = ch.starts_on + 'T00:00:00+02:00'
+  const [{ count: infJoined }, { count: brJoined }] = await Promise.all([
+    inf.referral_code
+      ? admin.from('influencers').select('id', { count: 'exact', head: true }).eq('referred_by', String(inf.referral_code).toUpperCase()).gte('created_at', since)
+      : Promise.resolve({ count: 0 } as any),
+    inf.brand_referral_code
+      ? admin.from('brands').select('id', { count: 'exact', head: true }).eq('referred_by_influencer', String(inf.brand_referral_code).toUpperCase()).gte('created_at', since)
+      : Promise.resolve({ count: 0 } as any),
+  ])
+  const invites = {
+    creators: infJoined || 0, creatorsCounted: count('ref_influencer'),
+    brands: brJoined || 0, brandsVerified: count('ref_brand'), brandsLaunched: count('ref_brand_paid'),
+  }
+
   const hiddenFound = count('hidden_item', true) > 0
   const spot = hiddenSpot(ch.id, inf.id, today)
   const banned = await isBanned(admin, ch.id, inf.id)
@@ -87,6 +102,7 @@ export async function getChallengeState() {
     hidden: phase === 'live' && !hiddenFound && missions.some(m => m.key === 'hidden_item') ? { path: spot.path, hint: spot.hint, x: spot.x, y: spot.y } : null,
     hiddenFound,
     referral: { influencer: inf.referral_code || null, brand: inf.brand_referral_code || null },
+    invites,
   }
 }
 
@@ -282,13 +298,24 @@ export async function adminGetChallenge(id: string) {
   ])
   if (!ch) return { error: 'Concurs negăsit.' }
   const board = await boardOf(admin, id, 100)
+  // câte invitații/branduri a adus fiecare din clasament (misiunile cu invitații)
+  const refCounts = new Map<string, { creators: number; brands: number; launched: number }>()
+  if (board.length) {
+    const { data: refs } = await admin.from('challenge_points').select('influencer_id, mission').eq('challenge_id', id)
+      .in('mission', ['ref_influencer', 'ref_brand', 'ref_brand_paid']).in('influencer_id', board.map(b => b.influencer_id))
+    for (const r of refs || []) {
+      const v = refCounts.get(r.influencer_id) || { creators: 0, brands: 0, launched: 0 }
+      if (r.mission === 'ref_influencer') v.creators++; else if (r.mission === 'ref_brand') v.brands++; else v.launched++
+      refCounts.set(r.influencer_id, v)
+    }
+  }
   const ids = [...new Set([...board.map(b => b.influencer_id), ...(bans || []).map((b: any) => b.influencer_id)])]
   const { data: infs } = ids.length ? await admin.from('influencers').select('id, name, email, phone, instagram_handle').in('id', ids) : { data: [] as any[] }
   const byId = new Map((infs || []).map((i: any) => [i.id, i]))
   const { count: players } = await admin.from('challenge_points').select('influencer_id', { count: 'exact', head: true }).eq('challenge_id', id).eq('mission', 'daily_open').eq('day', roToday())
   return {
     success: true as const, challenge: ch, missions, quiz: quiz || [],
-    board: board.map(b => ({ ...b, ...(byId.get(b.influencer_id) ? { email: byId.get(b.influencer_id).email, phone: byId.get(b.influencer_id).phone, instagram: byId.get(b.influencer_id).instagram_handle } : {}) })),
+    board: board.map(b => ({ ...b, refs: refCounts.get(b.influencer_id) || { creators: 0, brands: 0, launched: 0 }, ...(byId.get(b.influencer_id) ? { email: byId.get(b.influencer_id).email, phone: byId.get(b.influencer_id).phone, instagram: byId.get(b.influencer_id).instagram_handle } : {}) })),
     bans: (bans || []).map((b: any) => ({ ...b, name: byId.get(b.influencer_id)?.name || '—' })),
     todayPlayers: players || 0,
   }

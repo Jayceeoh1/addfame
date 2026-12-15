@@ -156,6 +156,11 @@ export default function ChallengePage() {
         .cz-row .pt { font-weight: 900; font-variant-numeric: tabular-nums; }
         .cz-prize { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #fffaf0; border: 1px solid #f6e3b4; }
         .cz-prize .pl { width: 34px; height: 34px; border-radius: 50%; background: ${C.accent}; color: #3a2600; display: grid; place-items: center; font-weight: 900; flex: none; }
+        .cz-inv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .cz-inv div { background: ${C.soft}; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+        .cz-inv b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+        .cz-inv span { font-size: 12px; color: #4a4770; line-height: 1.3; }
+        .cz-inv i { font-style: normal; font-size: 11.5px; font-weight: 800; color: #5a35e6; }
         .cz-copy { display: flex; gap: 8px; align-items: center; background: #f7f6fd; border-radius: 12px; padding: 6px 6px 6px 12px; }
         .cz-copy p { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cz-copy button { flex: none; height: 36px; padding: 0 12px; border-radius: 9px; border: 0; background: #5a35e6; color: #fff; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
@@ -293,6 +298,11 @@ export default function ChallengePage() {
               <p className="cz-muted">Adu creatori și branduri pe AddFame. Un brand care lansează o campanie îți aduce cele mai multe puncte.</p>
               {live.referral.influencer && <div className="cz-copy"><p>addfame.ro/auth/register?ref={live.referral.influencer}</p><button onClick={() => copy('inf')}>{copied === 'inf' ? 'Copiat' : 'Creatori'}</button></div>}
               {live.referral.brand && <div className="cz-copy"><p>addfame.ro/auth/register?type=brand&amp;bref={live.referral.brand}</p><button onClick={() => copy('brand')}>{copied === 'brand' ? 'Copiat' : 'Branduri'}</button></div>}
+              <div className="cz-inv">
+                <div><b>{live.invites.creators}</b><span>creatori înscriși cu codul tău</span><i>{live.invites.creatorsCounted} cu puncte</i></div>
+                <div><b>{live.invites.brands}</b><span>branduri înscrise cu codul tău</span><i>{live.invites.brandsVerified} verificate · {live.invites.brandsLaunched} cu campanie</i></div>
+              </div>
+              <p className="cz-muted" style={{ fontSize: 12 }}>Se numără cei înscriși din {fmtDay(c.starts_on)}. Un creator îți aduce puncte după ce își confirmă emailul, își completează profilul și intră în aplicație; un brand, după ce e verificat.</p>
             </section>
           )}
         </div>

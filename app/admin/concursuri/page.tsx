@@ -218,13 +218,14 @@ export default function AdminChallengesPage() {
         <section className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[640px]">
-              <thead><tr className="text-left text-xs text-gray-400 uppercase"><th className="py-2 pr-2">Loc</th><th className="py-2 pr-2">Creator</th><th className="py-2 pr-2">Puncte</th><th className="py-2 pr-2">Contact</th><th className="py-2"></th></tr></thead>
+              <thead><tr className="text-left text-xs text-gray-400 uppercase"><th className="py-2 pr-2">Loc</th><th className="py-2 pr-2">Creator</th><th className="py-2 pr-2">Puncte</th><th className="py-2 pr-2">Invitații</th><th className="py-2 pr-2">Contact</th><th className="py-2"></th></tr></thead>
               <tbody>
                 {d.board.map((r: any) => (
                   <tr key={r.influencer_id} className="border-t border-gray-100">
                     <td className="py-2 pr-2 font-black">{r.rank}</td>
                     <td className="py-2 pr-2 font-bold">{r.name}{r.instagram ? <span className="text-gray-400 font-normal"> · @{r.instagram}</span> : null}</td>
                     <td className="py-2 pr-2 font-black">{r.points}</td>
+                    <td className="py-2 pr-2 text-xs text-gray-600 whitespace-nowrap">{r.refs?.creators || 0} creatori · {r.refs?.brands || 0} branduri · {r.refs?.launched || 0} cu campanie</td>
                     <td className="py-2 pr-2 text-xs text-gray-500">{[r.email, r.phone].filter(Boolean).join(' · ')}</td>
                     <td className="py-2 text-right"><button onClick={() => ban(r.influencer_id, true)} className="text-xs font-black text-red-600">Descalifică</button></td>
                   </tr>
