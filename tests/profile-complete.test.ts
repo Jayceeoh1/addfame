@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { profileMissing, profilePercent, validPhone, hasSocial } from '@/lib/profile-complete'
+import { profileMissing, profilePercent, validPhone, hasSocial, referralProfileReady } from '@/lib/profile-complete'
 
 const full = {
   name: 'Ioana', avatar: 'a.jpg', bio: 'Salut', niches: ['beauty'],
@@ -31,5 +31,27 @@ describe('profil complet', () => {
   it('telefon valid', () => {
     expect(validPhone('+40 712 345 678')).toBe(true)
     expect(validPhone('0712')).toBe(false)
+  })
+})
+
+describe('profil pentru punctele de invitație', () => {
+  const dash = {
+    name: 'Ioana', bio: 'Fac beauty', avatar: 'a.jpg', niches: ['beauty'],
+    platforms: [{ platform: 'tiktok', url: 'https://tiktok.com/@ioana' }],
+  }
+  it('nume, bio, poză, nișe și o platformă sunt de ajuns, fără telefon sau adresă', () => {
+    expect(referralProfileReady(dash)).toBe(true)
+    expect(profileMissing(dash, 'ioana@x.ro').map(x => x.key)).toEqual(['phone', 'address'])
+  })
+  it('lipsește poza, bio-ul, nișele sau platforma', () => {
+    expect(referralProfileReady({ ...dash, avatar: '  ' })).toBe(false)
+    expect(referralProfileReady({ ...dash, bio: '' })).toBe(false)
+    expect(referralProfileReady({ ...dash, niches: [] })).toBe(false)
+    expect(referralProfileReady({ ...dash, platforms: [] })).toBe(false)
+  })
+  it('Instagram conectat sau YouTube cu link țin locul listei de TikTok', () => {
+    expect(referralProfileReady({ ...dash, platforms: [], instagram_connected: true })).toBe(true)
+    expect(referralProfileReady({ ...dash, platforms: [{ platform: 'youtube', url: 'https://youtube.com/@ioana' }] })).toBe(true)
+    expect(hasSocial({ platforms: [{ platform: 'youtube', url: 'https://youtube.com/@ioana' }] })).toBe(false)
   })
 })

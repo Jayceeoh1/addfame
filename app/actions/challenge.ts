@@ -7,10 +7,11 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/supabase/verify-admin'
-import { profileMissing, PROFILE_COLUMNS } from '@/lib/profile-complete'
+import { referralProfileReady, PROFILE_COLUMNS } from '@/lib/profile-complete'
 import {
-  type Mission, type MissionKey, MISSION_KEYS, THEMES,
+  type Challenge, type Mission, type MissionKey, MISSION_KEYS, THEMES,
   roToday, isDay, phaseOf, streakLength, hiddenSpot, goldenDay, rollGiftPoints,
+  bucharestDayStart, referralAwardEligible,
 } from '@/lib/challenge'
 import { award, boardOf, rankOf, liveChallenge, shownChallenge, missionsOf, isBanned, notifyOnce } from '@/lib/challenge-server'
 
@@ -63,7 +64,8 @@ export async function getChallengeState() {
   }
 
   // invitațiile făcute în perioada concursului (câți s-au înscris cu codul tău și câți au adus deja puncte)
-  const since = ch.starts_on + 'T00:00:00+02:00'
+  // miezul nopții la București, nu un offset fix: iarna +02, vara +03
+  const since = bucharestDayStart(ch.starts_on)
   const [{ count: infJoined }, { count: brJoined }] = await Promise.all([
     inf.referral_code
       ? admin.from('influencers').select('id', { count: 'exact', head: true }).eq('referred_by', String(inf.referral_code).toUpperCase()).gte('created_at', since)
@@ -131,7 +133,7 @@ export async function getChallengeLayer() {
       .eq('challenge_id', ch.id).eq('influencer_id', ctx.inf.id).eq('mission', 'hidden_item').eq('day', today)
     if (!count) { const s = hiddenSpot(ch.id, ctx.inf.id, today); hidden = { path: s.path, x: s.x, y: s.y } }
   }
-  return { live: true as const, me: ctx.inf.id as string, name: ch.name, theme: ch.theme, today, hidden, runner: has('runner') || has('golden_runner') }
+  return { live: true as const, me: ctx.inf.id as string, name: ch.name, theme: ch.theme, today, hidden, runner: has('runner') || has('golden_runner'), referred: !!String(ctx.inf.referred_by || '').trim() }
 }
 
 /** Pentru cardul din dashboard: concursul afișat și locul creatorului. */
@@ -157,6 +159,38 @@ async function liveCtx() {
 
 const mission = (list: Mission[], k: MissionKey) => list.find(m => m.key === k && m.enabled) || null
 
+/**
+ * Punctele de invitație pentru creatorul care l-a adus pe `inf`.
+ * O singură dată: `ref` este id-ul invitatului, iar în tabel există UNIQUE pe (concurs, influencer, misiune, ref).
+ * Se apelează când invitatul intră în aplicație sau își salvează profilul; nu scanează înscrierile vechi.
+ */
+async function awardReferrerForInvitee(admin: ReturnType<typeof createAdminClient>, inf: any, user: { email?: string | null; email_confirmed_at?: string | null }, known?: Challenge | null) {
+  try {
+    // majoritatea creatorilor nu sunt invitați; nu citim concursul dacă profilul nici nu e gata
+    if (!String(inf?.referred_by || '').trim() || inf?.approval_status !== 'approved' || !user?.email_confirmed_at || !referralProfileReady(inf)) return false
+    const ch = known ?? (await liveChallenge(admin, undefined, user.email))
+    if (!ch || !referralAwardEligible(inf, { emailConfirmed: true, startsOn: ch.starts_on })) return false
+    if (await isBanned(admin, ch.id, inf.id)) return false
+    const { data: referrer } = await admin.from('influencers').select('id').eq('referral_code', String(inf.referred_by).toUpperCase()).maybeSingle()
+    if (!referrer || referrer.id === inf.id) return false
+    const missions = await missionsOf(admin, ch.id)
+    const r = await award(admin, ch, referrer.id, 'ref_influencer', { ref: inf.id, mission: mission(missions, 'ref_influencer') })
+    if (r.ok) await notifyOnce(admin, ch, referrer.id, `ref-${inf.id}`, `👥 +${r.points} puncte în ${ch.name}!`,
+      `${String(inf.name || 'Prietenul tău').split(' ')[0]} s-a alăturat AddFame prin invitația ta. Mai invită și alți creatori!`)
+    return r.ok
+  } catch (e) {
+    console.error('[challenge referral]', e)
+    return false
+  }
+}
+
+/** Apelat după salvarea profilului (și la intrările următoare din aceeași zi): acordă invitația dacă tocmai s-au îndeplinit condițiile. */
+export async function awardChallengeReferral() {
+  const ctx = await me()
+  if (!ctx) return { awarded: false as const }
+  return { awarded: await awardReferrerForInvitee(ctx.admin, ctx.inf, ctx.user) }
+}
+
 /** Prima intrare din zi: +puncte, seria de 7 zile și (o singură dată) bonusul pentru cel care l-a invitat. */
 export async function challengeCheckIn() {
   const c = await liveCtx()
@@ -177,16 +211,7 @@ export async function challengeCheckIn() {
     }
   }
 
-  // invitatul a devenit participant real: email confirmat, profil complet, cont făcut în perioada concursului
-  if (inf.referred_by && String(inf.created_at).slice(0, 10) >= ch.starts_on && user.email_confirmed_at
-      && profileMissing(inf, user.email).length === 0) {
-    const { data: referrer } = await admin.from('influencers').select('id').eq('referral_code', String(inf.referred_by).toUpperCase()).maybeSingle()
-    if (referrer && referrer.id !== inf.id) {
-      const r = await award(admin, ch, referrer.id, 'ref_influencer', { ref: inf.id, mission: mission(missions, 'ref_influencer') })
-      if (r.ok) await notifyOnce(admin, ch, referrer.id, `ref-${inf.id}`, `👥 +${r.points} puncte în ${ch.name}!`,
-        `${String(inf.name || 'Prietenul tău').split(' ')[0]} s-a alăturat AddFame prin invitația ta. Mai invită și alți creatori!`)
-    }
-  }
+  await awardReferrerForInvitee(admin, inf, user, ch)
   return { gained }
 }
 

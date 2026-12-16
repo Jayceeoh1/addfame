@@ -15,6 +15,11 @@ import {
 import TierCard from '@/components/influencer/TierCard'
 import { manualFollowers, parseCount } from '@/lib/tiers'
 import { InstagramIcon, TikTokIcon as TikTokSVG, YoutubeIcon, TwitterXIcon, LinkedInIcon } from '@/components/shared/platform-icons'
+import { awardChallengeReferral } from '@/app/actions/challenge'
+
+function syncChallengeReferral() {
+  awardChallengeReferral().catch(() => {})
+}
 
 const SOCIAL_PLATFORMS = [
   {
@@ -387,6 +392,7 @@ export default function ProfilePage() {
               .update({ avatar: base64 })
               .eq('user_id', userId)
             if (dbError) setError('Eroare la salvarea fotografiei: ' + dbError.message)
+            else syncChallengeReferral()
             setAvatarUploading(false)
           }
           reader.readAsDataURL(jpg)
@@ -409,6 +415,7 @@ export default function ProfilePage() {
         .eq('user_id', userId)
 
       if (dbError) throw dbError
+      syncChallengeReferral()
 
     } catch (err: any) {
       setError('Eroare la încărcarea fotografiei: ' + err.message)
@@ -495,6 +502,7 @@ export default function ProfilePage() {
       }).eq('user_id', user.id)
 
       if (updateError) throw updateError
+      syncChallengeReferral()
 
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
