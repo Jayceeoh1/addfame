@@ -6,7 +6,7 @@
 // Serverul decide tot (apariție, puncte, limite); aici doar animația.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { getChallengeLayer, challengeCheckIn, spawnRunner, catchRunner, claimHiddenItem } from '@/app/actions/challenge'
+import { getChallengeLayer, challengeCheckIn, awardChallengeReferral, spawnRunner, catchRunner, claimHiddenItem } from '@/app/actions/challenge'
 import { themeOf } from '@/lib/challenge'
 import { ThemeImg, Burst, PointsPop } from '@/components/challenge/fx'
 
@@ -39,6 +39,9 @@ export default function ChallengeLayer() {
           const pts = (r.gained || []).reduce((s, g) => s + g.points, 0)
           if (pts > 0) pop(window.innerWidth / 2, 110, `+${pts} puncte azi ${themeOf(l.theme).emoji}`)
         }).catch(() => {})
+      } else if (l.live && l.referred) {
+        // punctele zilei sunt deja luate; invitația se verifică totuși, ca să nu aștepte până mâine
+        awardChallengeReferral().catch(() => {})
       }
     }).catch(() => {})
   }, [])

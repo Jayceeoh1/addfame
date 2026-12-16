@@ -1,5 +1,6 @@
 // Concursuri sezoniere reutilizabile (Christmas Race, Valentine's, Easter Egg Hunt, ...).
 // Fișierul e pur (fără server): tipuri, teme, misiuni și calcule folosite și în pagini, și pe server.
+import { referralProfileReady } from '@/lib/profile-complete'
 
 export type ThemeKey = 'christmas' | 'valentine' | 'easter' | 'summer' | 'birthday'
 
@@ -112,6 +113,56 @@ export const themeOf = (t?: string | null): ThemeInfo => THEMES[(t as ThemeKey)]
 /** Data de azi la București („YYYY-MM-DD”). */
 export function roToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
+/** Ziua calendaristică la București pentru un moment (timestamp de înscriere etc.). */
+export function roDayOf(value: unknown): string | null {
+  if (value == null || value === '') return null
+  const d = value instanceof Date ? value : new Date(String(value))
+  if (Number.isNaN(d.getTime())) return null
+  return roToday(d)
+}
+
+/**
+ * Offset-ul României pentru o zi (EET +02:00 iarna, EEST +03:00 vara).
+ * Se citește la prânz UTC, departe de schimbarea orei.
+ */
+export function bucharestOffset(day: string): string {
+  const utc = new Date(`${String(day).slice(0, 10)}T12:00:00Z`)
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(utc)
+  const hh = Number(parts.find(p => p.type === 'hour')?.value)
+  const mm = Number(parts.find(p => p.type === 'minute')?.value)
+  const minutes = (hh * 60 + mm) - 12 * 60
+  const sign = minutes >= 0 ? '+' : '-'
+  const abs = Math.abs(minutes)
+  return `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`
+}
+
+/** Miezul nopții la București pentru ziua `YYYY-MM-DD`, ca timestamp ISO. */
+export function bucharestDayStart(day: string): string {
+  const d = String(day).slice(0, 10)
+  return `${d}T00:00:00${bucharestOffset(d)}`
+}
+
+/** Înscrierea e în ziua de start a concursului sau după, după calendarul României (nu UTC). */
+export function signedUpOnOrAfter(createdAt: unknown, startsOn: string): boolean {
+  const day = roDayOf(createdAt)
+  const start = String(startsOn || '').slice(0, 10)
+  return !!day && /^\d{4}-\d{2}-\d{2}$/.test(start) && day >= start
+}
+
+/**
+ * Invitatul poate aduce puncte de concurs: e aprobat, are emailul confirmat, s-a înscris în perioada
+ * concursului (ora României) și are profilul de dashboard complet. Nu ține loc de profileMissing.
+ */
+export function referralAwardEligible(inf: any, opts: { emailConfirmed: boolean; startsOn: string }): boolean {
+  if (!opts.emailConfirmed) return false
+  if (!String(inf?.referred_by ?? '').trim()) return false
+  if (inf?.approval_status !== 'approved') return false
+  if (!referralProfileReady(inf)) return false
+  return signedUpOnOrAfter(inf?.created_at, opts.startsOn)
 }
 
 export function addDays(day: string, n: number): string {

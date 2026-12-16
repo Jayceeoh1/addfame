@@ -26,6 +26,24 @@ export function hasSocial(inf: any): boolean {
   })
 }
 
+/**
+ * Profilul așa cum îl arată dashboard-ul ca „completat”: nume, bio, poză, nișe
+ * și cel puțin o platformă (Instagram, TikTok sau alta cu link).
+ * Nu cere telefon sau adresă — acelea rămân doar în profileMissing, pentru aplicarea la campanii.
+ */
+export function referralProfileReady(inf: any): boolean {
+  if (!s(inf?.name) || !s(inf?.bio) || !s(inf?.avatar)) return false
+  if (!Array.isArray(inf?.niches) || !inf.niches.some((n: unknown) => s(n))) return false
+  return hasSocial(inf) || listedSocial(inf)
+}
+
+/** O platformă salvată cu link (YouTube etc.), nu doar Instagram/TikTok. */
+function listedSocial(inf: any): boolean {
+  const p = inf?.platforms
+  if (!Array.isArray(p)) return false
+  return p.some((x: any) => s(x?.url || x?.handle || x?.username))
+}
+
 /** Ce lipsește din profil, în ordinea în care e firesc să le completeze. */
 export function profileMissing(inf: any, email?: string | null): MissingItem[] {
   const m: MissingItem[] = []

@@ -302,7 +302,7 @@ export default function ChallengePage() {
                 <div><b>{live.invites.creators}</b><span>creatori înscriși cu codul tău</span><i>{live.invites.creatorsCounted} cu puncte</i></div>
                 <div><b>{live.invites.brands}</b><span>branduri înscrise cu codul tău</span><i>{live.invites.brandsVerified} verificate · {live.invites.brandsLaunched} cu campanie</i></div>
               </div>
-              <p className="cz-muted" style={{ fontSize: 12 }}>Se numără cei înscriși din {fmtDay(c.starts_on)}. Un creator îți aduce puncte după ce își confirmă emailul, își completează profilul și intră în aplicație; un brand, după ce e verificat.</p>
+              <p className="cz-muted" style={{ fontSize: 12 }}>Se numără cei înscriși din {fmtDay(c.starts_on)}, ora României. Un creator îți aduce puncte imediat ce își confirmă emailul, își completează profilul (nume, bio, poză, nișe și cel puțin un cont social, de exemplu Instagram sau TikTok) și intră în aplicație; un brand, după ce e verificat.</p>
             </section>
           )}
         </div>
