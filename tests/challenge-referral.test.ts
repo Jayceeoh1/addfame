@@ -6,7 +6,7 @@ const ready = {
   referred_by: 'ABCD1234',
   approval_status: 'approved',
   created_at: '2026-12-14T22:30:00.000Z',
-  name: 'Ioana', bio: 'Fac beauty', avatar: 'a.jpg', niches: ['beauty'],
+  name: 'Ioana', bio: 'Fac beauty', avatar: 'a.jpg', niches: ['beauty'], phone: '0712345678',
   platforms: [{ platform: 'instagram', url: 'https://instagram.com/ioana' }],
 }
 
@@ -43,14 +43,16 @@ describe('ziua de înscriere, ora României', () => {
 
 describe('cine aduce punctele de invitație', () => {
   const opts = { emailConfirmed: true, startsOn: '2026-12-15' }
-  it('profilul de dashboard, fără telefon și adresă, e suficient', () => {
+  it('poză, telefon și Instagram real sunt de ajuns; adresa nu e cerută', () => {
     expect(referralAwardEligible(ready, opts)).toBe(true)
-    expect(profileMissing(ready, 'ioana@x.ro').map(x => x.key)).toEqual(['phone', 'address'])
+    expect(profileMissing(ready, 'ioana@x.ro').map(x => x.key)).toEqual(['address'])
   })
-  it('fără email confirmat, fără aprobare, fără poză sau înainte de start nu trece', () => {
+  it('fără email confirmat, fără aprobare, fără poză, fără telefon sau înainte de start nu trece', () => {
     expect(referralAwardEligible(ready, { ...opts, emailConfirmed: false })).toBe(false)
     expect(referralAwardEligible({ ...ready, approval_status: 'pending' }, opts)).toBe(false)
     expect(referralAwardEligible({ ...ready, avatar: '' }, opts)).toBe(false)
+    expect(referralAwardEligible({ ...ready, phone: '' }, opts)).toBe(false)
+    expect(referralAwardEligible({ ...ready, platforms: [{ platform: 'youtube', url: 'https://youtube.com/@ioana' }] }, opts)).toBe(false)
     expect(referralAwardEligible({ ...ready, referred_by: '  ' }, opts)).toBe(false)
     expect(referralAwardEligible({ ...ready, created_at: '2026-12-14T21:00:00.000Z' }, opts)).toBe(false)
   })

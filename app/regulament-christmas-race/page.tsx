@@ -99,7 +99,7 @@ export default function ChristmasRaceRulesPage() {
               <tbody>{MISSIONS.map(([m, p, l]) => <tr key={m}><td>{m}</td><td>{p}</td><td>{l}</td></tr>)}</tbody>
             </table>
           </div>
-          <p><strong>Invitații.</strong> Se iau în calcul doar conturile create în perioada Concursului prin linkul personal de invitație al participantului. Un creator invitat aduce puncte după ce își confirmă adresa de e-mail, își completează profilul (nume, bio, poză, nișe și cel puțin un cont social, de exemplu Instagram sau TikTok) și intră în aplicație. Un brand invitat aduce puncte după ce este verificat de echipa AddFame. Bonusul pentru campanie se acordă când brandul invitat plătește și lansează o campanie în perioada Concursului.</p>
+          <p><strong>Invitații.</strong> Se iau în calcul doar conturile create în perioada Concursului prin linkul personal de invitație al participantului. Un creator invitat aduce puncte după ce își confirmă adresa de e-mail, are nume, bio și nișe, își pune o poză de profil, un număr de telefon și un link real de Instagram sau TikTok și intră în aplicație. Un brand invitat aduce puncte după ce este verificat de echipa AddFame. Bonusul pentru campanie se acordă când brandul invitat plătește și lansează o campanie în perioada Concursului.</p>
           <p>Punctele se acordă și se verifică automat de platformă. Organizatorul poate ajusta punctajul sau limitele unei misiuni pe durata Concursului numai pentru viitor, cu anunț în aplicație; punctele deja câștigate rămân valabile.</p>
         </Section>
 
