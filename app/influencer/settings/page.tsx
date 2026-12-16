@@ -14,6 +14,7 @@ import {
   TrendingUp, Award, Wallet, Building2, CreditCard, Copy, Check, X, ArrowLeft, MapPin, Send, Loader2
 } from 'lucide-react'
 import { purchaseVerifiedBadgeWallet, initiateBadgeBankTransfer, getInfluencerStats } from '@/app/actions/badge'
+import { awardChallengeReferral } from '@/app/actions/challenge'
 import AcademyMembership from '@/components/academy/AcademyMembership'
 const BADGE_PRICE = 50 // RON
 import { useRouter } from 'next/navigation'
@@ -503,6 +504,7 @@ function SettingsPageInner() {
         .eq('user_id', user.id)
 
       if (error) throw error
+      if (section === 'account') awardChallengeReferral().catch(() => {})
 
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 3000)

@@ -26,22 +26,85 @@ export function hasSocial(inf: any): boolean {
   })
 }
 
+const SOCIAL_PLACEHOLDERS = new Set([
+  'yourhandle', 'yourchannel', 'yourprofile', 'username', 'user', 'handle',
+  'instagram', 'tiktok', 'example', 'placeholder', 'test', 'demo', 'none',
+  'null', 'undefined', 'profile', 'account', 'cont', 'link', 'xxx', 'na',
+])
+const IG_HOSTS = new Set(['instagram.com', 'www.instagram.com', 'm.instagram.com'])
+const TT_HOSTS = new Set(['tiktok.com', 'www.tiktok.com', 'm.tiktok.com'])
+const IG_RESERVED = new Set(['p', 'reel', 'reels', 'stories', 'explore', 'accounts', 'direct', 'tv', 'about'])
+const TT_RESERVED = new Set(['foryou', 'following', 'explore', 'tag', 'music', 'live', 'discover'])
+
 /**
- * Profilul așa cum îl arată dashboard-ul ca „completat”: nume, bio, poză, nișe
- * și cel puțin o platformă (Instagram, TikTok sau alta cu link).
- * Nu cere telefon sau adresă — acelea rămân doar în profileMissing, pentru aplicarea la campanii.
+ * Handle sau link de profil Instagram/TikTok, nu un placeholder și nu un link de postare.
+ * Instagram: instagram.com/nume sau @nume. TikTok: tiktok.com/@nume sau @nume.
+ */
+export function validSocialHandle(value: unknown, kind: 'instagram' | 'tiktok'): boolean {
+  const raw = s(value)
+  if (!raw) return false
+  let handle = raw.replace(/^@+/, '')
+  const looksUrl = /instagram\.com|tiktok\.com/i.test(raw) || /^https?:\/\//i.test(raw)
+  if (looksUrl) {
+    let url = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw.replace(/^\/+/, '')
+    let parsed: URL
+    try { parsed = new URL(url) } catch { return false }
+    const host = parsed.hostname.toLowerCase()
+    if (!(kind === 'instagram' ? IG_HOSTS : TT_HOSTS).has(host)) return false
+    const parts = parsed.pathname.split('/').filter(Boolean).map(p => { try { return decodeURIComponent(p) } catch { return p } })
+    if (!parts.length) return false
+    let first = parts[0]
+    if (kind === 'tiktok') {
+      if (!first.startsWith('@')) return false
+      first = first.slice(1)
+    } else if (IG_RESERVED.has(first.toLowerCase())) return false
+    handle = first
+  }
+  const max = kind === 'tiktok' ? 24 : 30
+  const min = kind === 'tiktok' ? 2 : 1
+  if (handle.length < min || handle.length > max) return false
+  if (!/^[A-Za-z0-9._]+$/.test(handle)) return false
+  if (!/[A-Za-z0-9]/.test(handle) || handle.includes('..') || handle.startsWith('.') || handle.endsWith('.')) return false
+  if (SOCIAL_PLACEHOLDERS.has(handle.toLowerCase())) return false
+  if (kind === 'tiktok' && TT_RESERVED.has(handle.toLowerCase())) return false
+  return true
+}
+
+/** Telefon pentru punctele de invitație: mobil/fix românesc, sau alt număr internațional care nu e evident fals. */
+export function referralPhone(v: unknown): boolean {
+  const raw = s(v)
+  if (!/^[+\d][\d\s()./-]{8,22}$/.test(raw)) return false
+  let digits = raw.replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (digits.length < 10 || digits.length > 15) return false
+  if (/^(\d)\1+$/.test(digits)) return false
+  if (digits === '1234567890' || digits === '0123456789' || digits === '12345678901') return false
+  // +40 și exact 9 cifre naționale: doar mobil (7) sau fix (2, 3). Alte lungimi internaționale rămân valabile.
+  if (digits.startsWith('40') && digits.length === 11) return /^40[237]\d{8}$/.test(digits)
+  return true
+}
+
+function referralHasIgOrTikTok(inf: any): boolean {
+  if (validSocialHandle(inf?.instagram_handle, 'instagram')) return true
+  const p = inf?.platforms
+  const list: any[] = Array.isArray(p) ? p : p && typeof p === 'object' ? Object.entries(p).map(([platform, url]) => ({ platform, url })) : []
+  return list.some(x => {
+    const name = s(x?.platform || x?.key || x?.id).toLowerCase()
+    if (name !== 'instagram' && name !== 'tiktok') return false
+    return validSocialHandle(x?.url || x?.handle || x?.username, name)
+  })
+}
+
+/**
+ * Profilul care aduce puncte de invitație la concurs: nume, bio, nișe (deja cerute la înscriere),
+ * poză, telefon și un cont real de Instagram sau TikTok.
+ * Nu înlocuiește profileMissing: campaniile cer în continuare adresă și regula lor de social.
  */
 export function referralProfileReady(inf: any): boolean {
   if (!s(inf?.name) || !s(inf?.bio) || !s(inf?.avatar)) return false
   if (!Array.isArray(inf?.niches) || !inf.niches.some((n: unknown) => s(n))) return false
-  return hasSocial(inf) || listedSocial(inf)
-}
-
-/** O platformă salvată cu link (YouTube etc.), nu doar Instagram/TikTok. */
-function listedSocial(inf: any): boolean {
-  const p = inf?.platforms
-  if (!Array.isArray(p)) return false
-  return p.some((x: any) => s(x?.url || x?.handle || x?.username))
+  if (!referralPhone(inf?.phone)) return false
+  return referralHasIgOrTikTok(inf)
 }
 
 /** Ce lipsește din profil, în ordinea în care e firesc să le completeze. */

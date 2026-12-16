@@ -155,7 +155,8 @@ export function signedUpOnOrAfter(createdAt: unknown, startsOn: string): boolean
 
 /**
  * Invitatul poate aduce puncte de concurs: e aprobat, are emailul confirmat, s-a înscris în perioada
- * concursului (ora României) și are profilul de dashboard complet. Nu ține loc de profileMissing.
+ * concursului (ora României) și are poza, telefonul și un link real de Instagram sau TikTok.
+ * Nu ține loc de profileMissing.
  */
 export function referralAwardEligible(inf: any, opts: { emailConfirmed: boolean; startsOn: string }): boolean {
   if (!opts.emailConfirmed) return false
