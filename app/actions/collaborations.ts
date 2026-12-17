@@ -662,6 +662,17 @@ export async function inviteInfluencer(influencerId: string, campaignId: string,
     const { data: campaign } = await admin.from('campaigns').select('id, title, brand_id, budget_per_influencer').eq('id', campaignId).single()
     if (!campaign || campaign.brand_id !== brand.id) return { error: 'Campaign not found' }
 
+    // Piața (România / Republica Moldova): invitațiile nu trec dintr-o piață în alta
+    {
+      const [{ data: cm }, { data: im }] = await Promise.all([
+        admin.from('campaigns').select('market').eq('id', campaignId).maybeSingle(),
+        admin.from('influencers').select('market').eq('id', influencerId).maybeSingle(),
+      ])
+      if (((cm as any)?.market === 'MD' ? 'MD' : 'RO') !== ((im as any)?.market === 'MD' ? 'MD' : 'RO')) {
+        return { error: 'Creatorul nu este din aceeași țară cu campania.' }
+      }
+    }
+
     const { data: existing } = await admin.from('collaborations')
       .select('id').eq('influencer_id', influencerId).eq('campaign_id', campaignId).maybeSingle()
     if (existing) return { error: 'Already invited or applied' }

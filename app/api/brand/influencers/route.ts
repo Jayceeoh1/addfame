@@ -16,7 +16,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Neautentificat' }, { status: 401 })
 
   const admin = createAdminClient()
-  const { data: brand } = await admin.from('brands').select('id, influencers_access').eq('user_id', user.id).maybeSingle()
+  const { data: brand } = await admin.from('brands').select('id, influencers_access, market').eq('user_id', user.id).maybeSingle()
   if (!brand) return NextResponse.json({ error: 'Doar brandurile au acces la lista de influenceri.' }, { status: 403 })
 
   let granted = brand.influencers_access === true
@@ -27,12 +27,16 @@ export async function GET() {
   }
   if (!granted) return NextResponse.json({ access: false, reason: 'no_active_campaign' })
 
+  // Piața brandului: un brand din Republica Moldova vede doar creatorii din Moldova, iar unul din România doar pe cei din România.
+  const market = (brand as any).market === 'MD' ? 'MD' : 'RO'
+
   // Supabase întoarce maximum 1000 de rânduri pe cerere, așa că citim în pagini.
   const PAGE = 1000
   const data: any[] = []
   for (let from = 0; from < 10000; from += PAGE) {
     const { data: page, error } = await admin.from('influencers').select(COLS)
       .eq('approval_status', 'approved')
+      .eq('market', market)
       .order('created_at', { ascending: false })
       .range(from, from + PAGE - 1)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
