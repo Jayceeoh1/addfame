@@ -271,7 +271,7 @@ export async function getAllInfluencers(options?: { search?: string; limit?: num
     if ('error' in auth) return auth
     const adminClient = createAdminClient()
     let query = adminClient.from('influencers').select(
-      'id, name, email, avatar, bio, niches, platforms, country, city, approval_status, rejection_reason, created_at, is_verified, badge_expires_at, wallet_balance, total_earned, avg_rating, review_count, instagram_followers, ig_followers, tt_followers, verification_status, identity_verified, strikes, blacklisted, blacklisted_reason, user_id, slug, creator_score',
+      'id, name, email, avatar, bio, niches, platforms, country, market, city, approval_status, rejection_reason, created_at, is_verified, badge_expires_at, wallet_balance, total_earned, avg_rating, review_count, instagram_followers, ig_followers, tt_followers, verification_status, identity_verified, strikes, blacklisted, blacklisted_reason, user_id, slug, creator_score',
       { count: 'exact' }
     )
 
@@ -1532,6 +1532,29 @@ export async function updateCampaignImages(campaignId: string, imageUrl: string)
 
     revalidatePath('/admin/campaigns')
     return { success: true, offer_image_url: imageUrl, offer_images: updated }
+  } catch (e: any) {
+    return { error: e.message }
+  }
+}
+
+/** Schimbă piața (România / Republica Moldova) unui brand sau creator. La brand se mută și campaniile lui. */
+export async function setAccountMarket(kind: 'brand' | 'influencer', id: string, market: 'RO' | 'MD') {
+  try {
+    const auth = await requireAdmin()
+    if ('error' in auth) return auth
+    if (market !== 'RO' && market !== 'MD') return { error: 'Piață invalidă' }
+    const sb = createAdminClient()
+    const table = kind === 'brand' ? 'brands' : 'influencers'
+    const { error } = await sb.from(table).update({ market }).eq('id', id)
+    if (error) return { error: error.message }
+    if (kind === 'brand') {
+      const { error: cErr } = await sb.from('campaigns').update({ market }).eq('brand_id', id)
+      if (cErr) return { error: 'Brandul a fost mutat, dar campaniile nu: ' + cErr.message }
+      revalidatePath('/admin/brands')
+    } else {
+      revalidatePath('/admin/influencers')
+    }
+    return { success: true }
   } catch (e: any) {
     return { error: e.message }
   }

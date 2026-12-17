@@ -291,6 +291,18 @@ export default function InfluencerDetailPage() {
               <div className="flex items-center gap-2 mt-1 flex-wrap">
                 {inf.email && <span className="flex items-center gap-1 text-sm text-gray-400"><Mail className="w-3.5 h-3.5" />{inf.email}</span>}
                 {inf.country && <span className="flex items-center gap-1 text-sm text-gray-400"><Globe className="w-3.5 h-3.5" />{inf.country}</span>}
+                <button
+                  title="Piața: ce campanii vede și ce branduri îl văd"
+                  onClick={async () => {
+                    const next = inf.market === 'MD' ? 'RO' : 'MD'
+                    const { setAccountMarket } = await import('@/app/actions/admin')
+                    const res = await setAccountMarket('influencer', inf.id, next)
+                    if ('error' in res) { alert('Eroare: ' + res.error); return }
+                    setInf((p: any) => ({ ...p, market: next }))
+                  }}
+                  className="text-xs font-bold px-2.5 py-1 rounded-full border border-gray-200 bg-white hover:border-indigo-400 transition">
+                  {inf.market === 'MD' ? '🇲🇩 Moldova · mută pe România' : '🇷🇴 România · mută pe Moldova'}
+                </button>
               </div>
             </div>
           </div>

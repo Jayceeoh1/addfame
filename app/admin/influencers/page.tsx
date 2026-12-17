@@ -171,6 +171,7 @@ export default function AdminInfluencers() {
     rejected: influencers.filter(i => i.approval_status === 'rejected').length,
     strikes: influencers.filter(i => (i.strikes || 0) > 0 && !i.blacklisted).length,
     blacklisted: influencers.filter(i => i.blacklisted).length,
+    moldova: influencers.filter(i => i.market === 'MD').length,
   }
 
   const filtered = influencers.filter(i => {
@@ -179,6 +180,7 @@ export default function AdminInfluencers() {
     if (!matchSearch) return false
     if (filter === 'strikes') return (i.strikes || 0) > 0 && !i.blacklisted
     if (filter === 'blacklisted') return !!i.blacklisted
+    if (filter === 'moldova') return i.market === 'MD'
     return filter === 'all' || i.approval_status === filter
   })
 
@@ -465,6 +467,7 @@ export default function AdminInfluencers() {
             { key: 'rejected', label: `Respinși ${counts.rejected}` },
             { key: 'strikes', label: `⚠️ Strikes ${counts.strikes}`, warn: counts.strikes > 0 },
             { key: 'blacklisted', label: `🚫 Blacklist ${counts.blacklisted}`, danger: counts.blacklisted > 0 },
+            { key: 'moldova', label: `🇲🇩 Moldova ${counts.moldova}` },
           ].map(f => (
             <button key={f.key}
               className={`filter-btn ${filter === f.key ? 'active' : ''}`}
@@ -547,7 +550,7 @@ export default function AdminInfluencers() {
                   <div className="flex-1 min-w-0">
                     {/* numele complet, pe cel mult 2 rânduri (nu mai e tăiat cu „…”) */}
                     <p className="font-black text-sm text-gray-900" title={inf.name}
-                      style={{ marginBottom: 2, lineHeight: 1.25, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{inf.name}</p>
+                      style={{ marginBottom: 2, lineHeight: 1.25, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{inf.name}{inf.market === 'MD' && <span title="Republica Moldova"> 🇲🇩</span>}</p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
                       {inf.creator_score != null && (() => {
                         const lvl = getCreatorLevel(inf.creator_score || 0)

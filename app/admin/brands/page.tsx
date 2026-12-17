@@ -14,8 +14,8 @@ const VERIF_CFG: Record<string, { label: string; bg: string; text: string; dot: 
   rejected: { label: 'Respins', bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
 }
 
-const TABS = ['All', 'Pending', 'Verified', 'Unverified', 'Rejected'] as const
-const TAB_LABEL: Record<string, string> = { All: 'Toate', Pending: 'De verificat', Verified: 'Verificate', Unverified: 'Neverificate', Rejected: 'Respinse' }
+const TABS = ['All', 'Pending', 'Verified', 'Unverified', 'Rejected', 'Moldova'] as const
+const TAB_LABEL: Record<string, string> = { All: 'Toate', Pending: 'De verificat', Verified: 'Verificate', Unverified: 'Neverificate', Rejected: 'Respinse', Moldova: '🇲🇩 Moldova' }
 type Tab = typeof TABS[number]
 
 export default function AdminBrands() {
@@ -149,6 +149,7 @@ ciprian@addfame.ro | +40 724 796 883 | addfame.ro`)
     Verified: brands.filter(b => b.verification_status === 'verified').length,
     Unverified: brands.filter(b => b.verification_status === 'unverified').length,
     Rejected: brands.filter(b => b.verification_status === 'rejected').length,
+    Moldova: brands.filter(b => b.market === 'MD').length,
   }
 
   async function handleAdjustCredits() {
@@ -176,7 +177,7 @@ ciprian@addfame.ro | +40 724 796 883 | addfame.ro`)
   const visible = brands.filter(b => {
     const q = search.toLowerCase()
     const matchQ = !q || b.name?.toLowerCase().includes(q) || b.email?.toLowerCase().includes(q) || b.industry?.toLowerCase().includes(q)
-    const matchT = tab === 'All' || b.verification_status === tab.toLowerCase()
+    const matchT = tab === 'All' || (tab === 'Moldova' ? b.market === 'MD' : b.verification_status === tab.toLowerCase())
     return matchQ && matchT
   })
 
@@ -481,6 +482,30 @@ ciprian@addfame.ro | +40 724 796 883 | addfame.ro`)
                 </div>
               </div>
 
+              {/* ── PIAȚA (România / Republica Moldova) ── */}
+              <div className="mt-6 pt-6" style={{ borderTop: '1.5px solid #f5f5f5' }}>
+                <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">🌍 Țara / piața</p>
+                <div className="flex items-center justify-between gap-3 bg-gray-50 border border-gray-200 rounded-2xl p-4">
+                  <p className="text-sm text-gray-700">
+                    {selected.market === 'MD' ? '🇲🇩 Republica Moldova — vede doar creatori din Moldova' : '🇷🇴 România — vede doar creatori din România'}
+                  </p>
+                  <button
+                    onClick={async () => {
+                      const next = selected.market === 'MD' ? 'RO' : 'MD'
+                      const { setAccountMarket } = await import('@/app/actions/admin')
+                      const res = await setAccountMarket('brand', selected.id, next)
+                      if ('error' in res) { notify('❌ Eroare: ' + res.error); return }
+                      setSelected((p: any) => ({ ...p, market: next }))
+                      setBrands(p => p.map(b => b.id === selected.id ? { ...b, market: next } : b))
+                      notify(next === 'MD' ? '🇲🇩 Mutat pe Republica Moldova (cu campaniile lui)' : '🇷🇴 Mutat pe România (cu campaniile lui)')
+                    }}
+                    className="px-4 py-2 rounded-xl text-sm font-black bg-white border-2 border-gray-200 hover:border-indigo-400 transition whitespace-nowrap"
+                  >
+                    {selected.market === 'MD' ? 'Mută pe România' : 'Mută pe Moldova'}
+                  </button>
+                </div>
+              </div>
+
               {/* ── CREDITE MANAGEMENT ── */}
               <div className="mt-6 pt-6" style={{ borderTop: '1.5px solid #f5f5f5' }}>
                 <p className="text-xs font-black text-gray-400 uppercase tracking-wider mb-4">💳 Management Credite</p>
@@ -619,6 +644,7 @@ ciprian@addfame.ro | +40 724 796 883 | addfame.ro`)
                           </div>
                           <div>
                             <button onClick={() => setSelected(b)} className="font-black text-gray-900 hover:text-indigo-600 transition text-left">{b.name}</button>
+                            {b.market === 'MD' && <span title="Republica Moldova" className="ml-1">🇲🇩</span>}
                             <p className="text-xs text-gray-400">{b.company_size || '—'}</p>
                           </div>
                         </div>
