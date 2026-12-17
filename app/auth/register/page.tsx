@@ -43,6 +43,10 @@ function RegisterForm() {
   const [companySize, setCompanySize] = useState('')
   const [website, setWebsite] = useState('')
   const [cui, setCui] = useState('')
+  // Țara firmei: România (implicit) sau Republica Moldova (IDNO de 13 cifre în loc de CUI)
+  const [brandCountry, setBrandCountry] = useState<'RO' | 'MD'>('RO')
+  const isMD = brandCountry === 'MD'
+  const cuiValid = isMD ? /^[0-9]{13}$/.test(cui.trim().replace(/\s/g, '')) : /^(RO)?[0-9]{2,10}$/i.test(cui.trim())
   const [companyLegalName, setCompanyLegalName] = useState('')
   const [companyAddress, setCompanyAddress] = useState('')
 
@@ -110,7 +114,7 @@ function RegisterForm() {
     }
     setLoading(true)
     try {
-      const result = await registerBrand(email, password, brandName, industry, companySize, website, cui, companyLegalName, companyAddress, brandRefCode || undefined)
+      const result = await registerBrand(email, password, brandName, industry, companySize, website, cui, companyLegalName, companyAddress, brandRefCode || undefined, brandCountry)
       if (result?.error) {
         if ('rateLimited' in result && result.rateLimited) setRateLimited(true)
         setError(result.error)
@@ -192,7 +196,7 @@ function RegisterForm() {
     setCitySearching(true)
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=5&countrycodes=ro`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=5&countrycodes=ro,md`,
         { headers: { 'Accept-Language': 'ro', 'User-Agent': 'AddFame/1.0' } }
       )
       const data = await res.json()
@@ -387,11 +391,20 @@ function RegisterForm() {
           </div>
 
           <div className="au-field">
-            <label htmlFor="b-cui" className="au-label">CUI / CIF firmă *</label>
-            <input id="b-cui" className="au-input" placeholder="ex. RO12345678 sau 12345678"
+            <label htmlFor="b-country" className="au-label">Țara firmei *</label>
+            <select id="b-country" className="au-input au-select" value={brandCountry} onChange={e => setBrandCountry(e.target.value === 'MD' ? 'MD' : 'RO')} disabled={loading}>
+              <option value="RO">România</option>
+              <option value="MD">Republica Moldova</option>
+            </select>
+            {isMD && <p className="au-hint">Campaniile tale vor fi văzute doar de creatorii din Republica Moldova.</p>}
+          </div>
+
+          <div className="au-field">
+            <label htmlFor="b-cui" className="au-label">{isMD ? 'IDNO (cod fiscal) *' : 'CUI / CIF firmă *'}</label>
+            <input id="b-cui" className="au-input" placeholder={isMD ? 'ex. 1003600012345 (13 cifre)' : 'ex. RO12345678 sau 12345678'}
               value={cui} onChange={e => setCui(e.target.value)} disabled={loading} required />
-            {cui.trim().length > 0 && !/^(RO)?[0-9]{2,10}$/i.test(cui.trim()) ? (
-              <p className="au-hint" style={{ color: '#b91c1c', fontWeight: 700 }}>CUI invalid — trebuie să conțină doar cifre (opțional cu prefix RO).</p>
+            {cui.trim().length > 0 && !cuiValid ? (
+              <p className="au-hint" style={{ color: '#b91c1c', fontWeight: 700 }}>{isMD ? 'IDNO invalid — trebuie să aibă exact 13 cifre.' : 'CUI invalid — trebuie să conțină doar cifre (opțional cu prefix RO).'}</p>
             ) : (
               <p className="au-hint">Necesar pentru verificarea contului de brand.</p>
             )}
@@ -399,14 +412,14 @@ function RegisterForm() {
 
           <div className="au-field">
             <label htmlFor="b-legal" className="au-label">Denumire legală firmă *</label>
-            <input id="b-legal" className="au-input" placeholder="ex. SC Exemplu Marketing SRL"
+            <input id="b-legal" className="au-input" placeholder={isMD ? 'ex. Exemplu Marketing SRL' : 'ex. SC Exemplu Marketing SRL'}
               value={companyLegalName} onChange={e => setCompanyLegalName(e.target.value)} disabled={loading} required />
-            <p className="au-hint">Așa cum apare la Registrul Comerțului.</p>
+            <p className="au-hint">{isMD ? 'Așa cum apare în Registrul de stat al persoanelor juridice.' : 'Așa cum apare la Registrul Comerțului.'}</p>
           </div>
 
           <div className="au-field">
             <label htmlFor="b-addr" className="au-label">Sediu social / Adresă firmă *</label>
-            <input id="b-addr" className="au-input" placeholder="ex. Str. Exemplu nr. 1, București" autoComplete="street-address"
+            <input id="b-addr" className="au-input" placeholder={isMD ? 'ex. Str. Exemplu nr. 1, Chișinău' : 'ex. Str. Exemplu nr. 1, București'} autoComplete="street-address"
               value={companyAddress} onChange={e => setCompanyAddress(e.target.value)} disabled={loading} required />
           </div>
 
@@ -424,7 +437,7 @@ function RegisterForm() {
           )}
 
           <button type="submit" className="au-btn"
-            disabled={loading || !brandName || !industry || !/^(RO)?[0-9]{2,10}$/i.test(cui.trim()) || companyLegalName.trim().length < 5 || companyAddress.trim().length < 8 || (!!brandRefCode && !brandReferralAcknowledged)}>
+            disabled={loading || !brandName || !industry || !cuiValid || companyLegalName.trim().length < 5 || companyAddress.trim().length < 8 || (!!brandRefCode && !brandReferralAcknowledged)}>
             {loading ? spinner : <>Creează contul <ArrowRight size={18} /></>}
           </button>
           <button type="button" onClick={() => setStep('account')} className="au-btn-ghost">
@@ -481,7 +494,7 @@ function RegisterForm() {
             <label htmlFor="i-city" className="au-label">Oraș / Comună *</label>
             <div className="au-city" ref={cityWrapperRef}>
               <MapPin size={18} className="au-city-icon" />
-              <input id="i-city" className="au-input" placeholder="ex. Iași, Cluj-Napoca, București…" autoComplete="address-level2"
+              <input id="i-city" className="au-input" placeholder="ex. Iași, Cluj-Napoca, București, Chișinău…" autoComplete="address-level2"
                 value={city}
                 onChange={e => handleCityChange(e.target.value)}
                 onFocus={() => cityResults.length > 0 && setShowCityResults(true)}

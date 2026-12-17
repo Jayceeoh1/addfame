@@ -88,7 +88,7 @@ function CityPicker({ value, onChange }: { value: string; onChange: (v: string, 
     setSearching(true)
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=5&countrycodes=ro&featuretype=city`,
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&addressdetails=1&limit=5&countrycodes=ro,md&featuretype=city`,
         { headers: { 'Accept-Language': 'ro', 'User-Agent': 'AddFame/1.0' } }
       )
       const data = await res.json()

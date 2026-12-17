@@ -189,15 +189,21 @@ export async function registerBrand(
   cui?: string,
   companyLegalName?: string,
   companyAddress?: string,
-  brandReferralCode?: string
+  brandReferralCode?: string,
+  brandCountry?: 'RO' | 'MD'
 ) {
   try {
     const ip = await getClientIP()
     const rl = await rateLimit(`register:${ip}`, LIMITS.register)
     if (!rl.ok) return { error: `Too many registration attempts. Try again later.`, rateLimited: true }
 
-    // --- CUI validation (Romanian tax ID: digits only, optionally prefixed with RO) ---
-    if (!cui || !/^(RO)?[0-9]{2,10}$/i.test(cui.trim().replace(/\s/g, ''))) {
+    // --- CUI (România: cifre, opțional cu RO) sau IDNO (Republica Moldova: exact 13 cifre) ---
+    const isMD = brandCountry === 'MD'
+    if (isMD) {
+      if (!cui || !/^[0-9]{13}$/.test(cui.trim().replace(/\s/g, ''))) {
+        return { error: 'IDNO invalid. Introdu codul fiscal al firmei din Republica Moldova (13 cifre).' }
+      }
+    } else if (!cui || !/^(RO)?[0-9]{2,10}$/i.test(cui.trim().replace(/\s/g, ''))) {
       return { error: 'CUI/CIF invalid. Introdu codul fiscal real al firmei (ex. RO12345678 sau 12345678).' }
     }
 
@@ -299,7 +305,9 @@ export async function registerBrand(
       industry: sanitizeText(industry),
       company_size: companySize ? sanitizeText(companySize) : null,
       website: website ? sanitizeText(website) : null,
-      cui: cui ? sanitizeText(cui) : null,
+      cui: cui ? sanitizeText(isMD ? cui.replace(/\s/g, '') : cui) : null,
+      // Republica Moldova → piața MD (SQL 92 o deduce din țară); România rămâne ca înainte, fără țară setată
+      ...(isMD ? { country: 'Moldova' } : {}),
       company_legal_name: companyLegalName ? sanitizeText(companyLegalName) : null,
       company_address: companyAddress ? sanitizeText(companyAddress) : null,
       credits_balance: 0,
