@@ -33,6 +33,7 @@ export interface AlertCampaign {
   description?: string | null
   max_influencers?: number | null
   deadline?: string | null
+  market?: string | null
 }
 
 export interface AlertCreator extends EligCreator {
@@ -42,6 +43,7 @@ export interface AlertCreator extends EligCreator {
   email?: string | null
   email_reminders_enabled?: boolean | null
   telegram_chat_id?: number | null
+  market?: string | null
   tiktok_connected?: boolean | null
   settings?: { notifications?: { campaign_opportunities?: boolean; email_notifications?: boolean } } | null
 }
@@ -60,12 +62,16 @@ export function creatorPlatforms(c: AlertCreator): Set<string> {
   return out
 }
 
-export type SkipReason = 'no_user' | 'opted_out' | 'not_eligible' | 'platform' | 'followers'
+export type SkipReason = 'no_user' | 'opted_out' | 'market' | 'not_eligible' | 'platform' | 'followers'
+
+/** Piața: România (implicit) sau Republica Moldova. Campaniile nu se amestecă între piețe. */
+export const marketOf = (m: unknown): 'RO' | 'MD' => (String(m || '').toUpperCase() === 'MD' ? 'MD' : 'RO')
 
 /** Decide dacă un creator primește alerta (pur, testabil). */
 export function alertDecision(camp: AlertCampaign, c: AlertCreator): { send: boolean; email: boolean; reason?: SkipReason } {
   if (!c.user_id) return { send: false, email: false, reason: 'no_user' }
   if (c.settings?.notifications?.campaign_opportunities === false) return { send: false, email: false, reason: 'opted_out' }
+  if (marketOf(camp.market) !== marketOf(c.market)) return { send: false, email: false, reason: 'market' }
   if (!eligibility(camp, c).ok) return { send: false, email: false, reason: 'not_eligible' }
 
   const want = (camp.platforms || []).map(up).filter(Boolean)
@@ -133,8 +139,8 @@ export function campaignEmailHtml(camp: AlertCampaign, name: string | null | und
 </div></body></html>`
 }
 
-const CAMPAIGN_COLS = 'id, title, brand_name, campaign_type, status, platforms, min_followers_target, budget_per_influencer, offer_name, offer_description, description, max_influencers, deadline'
-const CREATOR_COLS = 'id, user_id, name, email, platforms, niches, instagram_connected, ig_followers, instagram_followers, tt_followers, tiktok_connected, email_reminders_enabled, telegram_chat_id, settings'
+const CAMPAIGN_COLS = 'id, title, brand_name, campaign_type, status, platforms, min_followers_target, budget_per_influencer, offer_name, offer_description, description, max_influencers, deadline, market'
+const CREATOR_COLS = 'id, user_id, name, email, market, platforms, niches, instagram_connected, ig_followers, instagram_followers, tt_followers, tiktok_connected, email_reminders_enabled, telegram_chat_id, settings'
 
 /** Câmpurile de țintire (SQL 17) — citite separat, ca alerta să meargă și dacă SQL 17 nu a rulat. */
 async function loadTargeting(admin: SupabaseClient, id: string) {

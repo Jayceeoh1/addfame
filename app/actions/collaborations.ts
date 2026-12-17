@@ -808,6 +808,22 @@ export async function applyToCampaign(campaignId: string, message?: string, deli
     if (!campaign) return { error: 'Campania nu a fost găsită' }
     if (campaign.status !== 'ACTIVE') return { error: 'Campania nu mai este activă (status: ' + campaign.status + ')' }
 
+    // Piața (România / Republica Moldova): creatorii aplică doar la campaniile pieței lor.
+    // Citire separată și tolerantă: dacă SQL 92 nu a rulat, totul rămâne ca înainte.
+    {
+      const [{ data: im }, { data: cm }] = await Promise.all([
+        admin.from('influencers').select('market').eq('id', inf.id).maybeSingle(),
+        admin.from('campaigns').select('market').eq('id', campaignId).maybeSingle(),
+      ])
+      const infMarket = (im as any)?.market === 'MD' ? 'MD' : 'RO'
+      const campMarket = (cm as any)?.market === 'MD' ? 'MD' : 'RO'
+      if (infMarket !== campMarket) {
+        return { error: campMarket === 'MD'
+          ? 'Această campanie este doar pentru creatorii din Republica Moldova.'
+          : 'Această campanie este doar pentru creatorii din România.' }
+      }
+    }
+
     // „Influencerii propun prețul”: prețul e obligatoriu, iar aplicarea așteaptă mereu selecția brandului
     const isOffer = isOfferCampaign(campaign as any)
     const offer = isOffer ? parseOfferPrice(offerPrice) : null

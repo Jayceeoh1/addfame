@@ -10,6 +10,11 @@ const creator = (o: Partial<AlertCreator> = {}): AlertCreator => ({
 describe('alerte campanii · cine primește', () => {
   it('creator potrivit: notificare + email', () => {
     expect(alertDecision(camp(), creator())).toEqual({ send: true, email: true })
+    // piețele nu se amestecă: RO implicit, MD doar cu MD
+    expect(alertDecision(camp({ market: 'MD' }), creator()).reason).toBe('market')
+    expect(alertDecision(camp(), creator({ market: 'MD' })).reason).toBe('market')
+    expect(alertDecision(camp({ market: 'MD' }), creator({ market: 'MD' })).send).toBe(true)
+    expect(alertDecision(camp({ market: null }), creator({ market: 'RO' })).send).toBe(true)
   })
   it('platforma: platforms e listă de obiecte (bugul vechi cu overlaps)', () => {
     expect(creatorPlatforms(creator())).toEqual(new Set(['INSTAGRAM']))

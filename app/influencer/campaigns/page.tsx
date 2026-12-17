@@ -360,7 +360,7 @@ export default function CampaignsPage() {
       const sb = createClient()
       const { data: { user } } = await sb.auth.getUser()
       if (!user) return
-      const { data: infRow } = await sb.from('influencers').select('id, identity_verified, verification_status, ig_followers, tt_followers, instagram_followers, ' + PROFILE_COLUMNS).eq('user_id', user.id).single()
+      const { data: infRow } = await sb.from('influencers').select('id, market, identity_verified, verification_status, ig_followers, tt_followers, instagram_followers, ' + PROFILE_COLUMNS).eq('user_id', user.id).single()
       const inf = infRow as any
       if (inf) {
         // Ce lipsește din profil (aceleași reguli ca pe server)
@@ -378,9 +378,11 @@ export default function CampaignsPage() {
         setIdentityVerified(!!inf.identity_verified)
       }
       // profileMissing already set above
+      // fiecare creator vede doar campaniile pieței lui (România / Republica Moldova)
+      const market = inf?.market === 'MD' ? 'MD' : 'RO'
       const [{ data: camp }, { data: barter }] = await Promise.all([
-        sb.from('campaigns').select('*, offer_images, offer_image_url, offer_image_urls, brief_pdf_url').eq('status', 'ACTIVE').neq('campaign_type', 'BARTER').neq('campaign_type', 'OPEN_CALL').neq('campaign_type', 'MANAGED').order('created_at', { ascending: false }),
-        sb.from('campaigns').select('*, offer_images, offer_image_url, offer_image_urls, brief_pdf_url').eq('status', 'ACTIVE').eq('campaign_type', 'BARTER').order('created_at', { ascending: false }),
+        sb.from('campaigns').select('*, offer_images, offer_image_url, offer_image_urls, brief_pdf_url').eq('status', 'ACTIVE').eq('market', market).neq('campaign_type', 'BARTER').neq('campaign_type', 'OPEN_CALL').neq('campaign_type', 'MANAGED').order('created_at', { ascending: false }),
+        sb.from('campaigns').select('*, offer_images, offer_image_url, offer_image_urls, brief_pdf_url').eq('status', 'ACTIVE').eq('market', market).eq('campaign_type', 'BARTER').order('created_at', { ascending: false }),
       ])
       if (camp) setCampaigns(camp)
       if (barter) setBarterCampaigns(barter)

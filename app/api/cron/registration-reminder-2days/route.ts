@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const now = new Date()
   try {
     const { data: campaigns } = await admin.from('campaigns')
-      .select('id, title, brand_name, campaign_type, platforms, min_followers_target, budget_per_influencer, offer_name, registration_opened_at, registration_deadline_days')
+      .select('id, title, brand_name, campaign_type, platforms, min_followers_target, budget_per_influencer, offer_name, registration_opened_at, registration_deadline_days, market')
       .eq('status', 'ACTIVE').eq('registrations_open', true).not('registration_opened_at', 'is', null)
     const due = (campaigns || []).filter(c => inTwoDayWindow(c, now))
     if (!due.length) return NextResponse.json({ ok: true, checked: campaigns?.length || 0, due: 0, sent: 0 })

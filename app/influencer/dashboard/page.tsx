@@ -239,6 +239,7 @@ export default function InfluencerDashboard() {
         sb.from('campaigns')
           .select('id, title, brand_name, brand_id, budget_per_influencer, deadline, platforms, niches, campaign_type, payment_mode')
           .eq('status', 'ACTIVE')
+          .eq('market', inf.market === 'MD' ? 'MD' : 'RO')
           .order('created_at', { ascending: false })
           .limit(6),
         sb.from('transactions')
