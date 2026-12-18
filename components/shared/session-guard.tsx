@@ -5,6 +5,10 @@ import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/callback', '/']
+// Doar zonele cu cont trimit la login când sesiunea lipsește. Paginile publice (votare, contracte prin link,
+// regulamente, înscrieri, rapoarte) se deschid și fără cont: acolo nu redirecționăm niciodată.
+const PROTECTED_PREFIXES = ['/brand', '/influencer', '/admin', '/start']
+const isProtectedPath = (p: string) => PROTECTED_PREFIXES.some(x => p === x || p.startsWith(x + '/'))
 
 export function SessionGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -44,7 +48,7 @@ export function SessionGuard({ children }: { children: React.ReactNode }) {
       }
       if (event === 'SIGNED_OUT') {
         if (refreshTimer.current) clearTimeout(refreshTimer.current)
-        if (!isPublic()) {
+        if (isProtectedPath(pathname)) {
           router.replace('/auth/login?expired=1')
         }
       }
@@ -55,7 +59,7 @@ export function SessionGuard({ children }: { children: React.ReactNode }) {
       await new Promise(r => setTimeout(r, 200))
       const { data: { session }, error } = await sb.auth.getSession()
       if (!session && !error) {
-        if (!isPublic()) {
+        if (isProtectedPath(pathname)) {
           router.replace('/auth/login?expired=1')
         }
       } else if (session) {
