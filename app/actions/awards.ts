@@ -270,6 +270,33 @@ export async function adminAwardStats(awardId: string) {
   }
 }
 
+/** Lista voturilor (cine a votat, pentru cine, când), cele mai noi primele. */
+export async function adminListVotes(awardId: string, opts: { nomineeId?: string; status?: 'confirmed' | 'pending' | 'void' | 'all'; q?: string; page?: number } = {}) {
+  const auth = await requireAdmin(); if ('error' in auth) return auth
+  const admin = createAdminClient()
+  const PAGE = 50
+  const page = Math.max(0, opts.page || 0)
+  let q = admin.from('award_votes').select('id, nominee_id, email, phone_norm, ip, status, void_reason, created_at, confirmed_at', { count: 'exact' }).eq('award_id', awardId)
+  if (opts.nomineeId) q = q.eq('nominee_id', opts.nomineeId)
+  if (opts.status === 'void') q = q.eq('status', 'void').neq('void_reason', 'replaced')
+  else if (opts.status && opts.status !== 'all') q = q.eq('status', opts.status)
+  else q = q.in('status', ['confirmed', 'pending'])
+  const term = String(opts.q || '').trim().toLowerCase().replace(/[%,()]/g, '')
+  if (term) q = q.or(`email.ilike.%${term}%,phone_norm.ilike.%${term}%`)
+  const { data, count, error } = await q.order('created_at', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1)
+  if (error) return { error: error.message }
+  return { success: true as const, votes: data || [], total: count || 0, pageSize: PAGE }
+}
+
+/** Anulează un singur vot (de ex. o persoană care a votat cu datele altcuiva). */
+export async function adminVoidVote(voteId: string) {
+  const auth = await requireAdmin(); if ('error' in auth) return auth
+  const admin = createAdminClient()
+  const { error } = await admin.from('award_votes').update({ status: 'void', void_reason: 'admin' }).eq('id', voteId).neq('status', 'void')
+  if (error) return { error: error.message }
+  return { success: true as const }
+}
+
 /** Anulează voturile confirmate venite de pe o rețea (după verificare manuală). */
 export async function adminVoidVotesByIp(awardId: string, ip: string) {
   const auth = await requireAdmin(); if ('error' in auth) return auth
