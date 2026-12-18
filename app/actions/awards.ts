@@ -135,7 +135,8 @@ export async function confirmAwardVote(token: string) {
     const { data: v } = await admin.from('award_votes').select('id, award_id, nominee_id, status, created_at').eq('token_hash', sha(token)).maybeSingle()
     if (!v) return { error: 'Linkul nu mai este valid. Dacă ai cerut mai multe linkuri, folosește-l pe ultimul.' }
     const name = await nomineeName(admin, v.nominee_id)
-    if (v.status === 'confirmed') return { ok: true as const, already: true, name }
+    const ids = { awardId: v.award_id as string, nomineeId: v.nominee_id as string }
+    if (v.status === 'confirmed') return { ok: true as const, already: true, name, ...ids }
     if (v.status !== 'pending') return { error: 'Linkul nu mai este valid.' }
     if (Date.now() - new Date(v.created_at).getTime() > TOKEN_TTL_MS) return { error: 'Linkul a expirat. Votează din nou și confirmă în cel mult o oră.' }
     const { data: award } = await admin.from('awards').select('enabled, ends_at').eq('id', v.award_id).maybeSingle()
@@ -151,8 +152,8 @@ export async function confirmAwardVote(token: string) {
       console.error('[awards confirm]', error.message)
       return { error: 'Nu am putut confirma votul. Încearcă din nou.' }
     }
-    if (!upd?.length) return { ok: true as const, already: true, name }
-    return { ok: true as const, name }
+    if (!upd?.length) return { ok: true as const, already: true, name, ...ids }
+    return { ok: true as const, name, ...ids }
   } catch (e: any) {
     console.error('[awards confirm]', e)
     return { error: 'A apărut o eroare. Încearcă din nou.' }
@@ -170,21 +171,22 @@ function escapeHtml(s: string) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 }
 
-/** Pentru dashboardul creatorului: e nominalizat la votarea activă? Atunci îi arătăm linkul lui. */
+/** Pentru dashboardul creatorului: votarea activă și, dacă e nominalizat, linkul lui personal. */
 export async function getMyNomination() {
   try {
+    const admin = createAdminClient()
+    const award = await currentAward(admin)
+    if (!award || !awardOpen(award)) return null
+    const base = { title: award.title as string, endsAt: award.ends_at as string, nominee: false, link: `${APP_URL}/vot` }
     const { createClient } = await import('@/lib/supabase/server')
     const sb = await createClient()
     const { data: { user } } = await sb.auth.getUser()
-    if (!user) return null
-    const admin = createAdminClient()
+    if (!user) return base
     const { data: inf } = await admin.from('influencers').select('id, slug').eq('user_id', user.id).maybeSingle()
-    if (!inf) return null
-    const award = await currentAward(admin)
-    if (!award || !awardOpen(award)) return null
+    if (!inf) return base
     const { data: nom } = await admin.from('award_nominees').select('id').eq('award_id', award.id).eq('influencer_id', inf.id).maybeSingle()
-    if (!nom) return null
-    return { title: award.title as string, endsAt: award.ends_at as string, link: `${APP_URL}/vot/${inf.slug || ''}` }
+    if (!nom) return base
+    return { ...base, nominee: true, link: inf.slug ? `${APP_URL}/vot/${inf.slug}` : base.link }
   } catch { return null }
 }
 
