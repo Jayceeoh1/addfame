@@ -57,6 +57,7 @@ const GROUPS: Group[] = [
     { icon: PartyPopper, label: 'Înscrieri evenimente', href: '/admin/event-signups' },
     { icon: Gift, label: 'Puncte', href: '/admin/point-events' },
     { icon: Gift, label: 'Concursuri', href: '/admin/concursuri' },
+    { icon: Star, label: 'Votare', href: '/admin/votare' },
     { icon: GraduationCap, label: 'Academie', href: '/admin/academie' },
   ] },
   { title: 'Sistem', items: [
