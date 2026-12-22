@@ -348,6 +348,7 @@ export default function CampaignsPage() {
   const [applyAddress, setApplyAddress] = useState({ name: '', phone: '', address: '', city: '', county: '', postal: '' })
   const [applyError, setApplyError] = useState<string | null>(null)
   const [applyNeedsIg, setApplyNeedsIg] = useState(false)
+  const [igGate, setIgGate] = useState(false)
   const [justApplied, setJustApplied] = useState<string | null>(null)
   const [invitedIds, setInvitedIds] = useState<Set<string>>(new Set())
   const [collabAmounts, setCollabAmounts] = useState<Record<string, number>>({})
@@ -439,6 +440,8 @@ export default function CampaignsPage() {
   async function handleApply() {
     if (!selected || !influencerId) return
     setApplyError(null)
+    // campanie „doar cu Instagram conectat”: fereastra explică pe loc, fără să mai trimitem cererea
+    if ((selected as any).require_ig_connected && !creatorRow?.instagram_connected) { setApplyNeedsIg(true); setIgGate(true); return }
     setActionLoading(selected.id)
     try {
       const needsDelivery = selected.delivery_method === 'delivery'
@@ -465,6 +468,7 @@ export default function CampaignsPage() {
       if (result.error) {
         setApplyError(result.error)
         setApplyNeedsIg(!!result.requiresInstagram)
+        if (result.requiresInstagram) setIgGate(true)
         setActionLoading(null)
         return
       }
@@ -536,6 +540,27 @@ export default function CampaignsPage() {
   return (
     <div className="iu">
       <style>{CAMPAIGN_CSS}</style>
+      {igGate && (
+        <div onClick={() => setIgGate(false)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(15,12,35,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="ig-gate-t" onClick={e => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 400, background: '#fff', color: '#17162A', borderRadius: 22, padding: '26px 22px 20px', display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'center', alignItems: 'center', boxShadow: '0 24px 60px rgba(20,10,60,.35)' }}>
+            <div aria-hidden="true" style={{ width: 60, height: 60, borderRadius: 18, background: 'linear-gradient(45deg,#F9CE34 0%,#EE2A7B 50%,#6228D7 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="#fff" /></svg>
+            </div>
+            <h2 id="ig-gate-t" style={{ margin: 0, fontSize: 21, fontWeight: 800, lineHeight: 1.2 }}>Conectează-ți Instagramul ca să aplici</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: '#4D4A63' }}>Această campanie e doar pentru creatori cu Instagramul conectat. Durează 30 de secunde, apoi revii și trimiți aplicația.</p>
+            <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#5F5C75' }}>Ai nevoie de cont Instagram Creator sau Business (gratuit): Instagram → Setări → Tip de cont și instrumente → Comută la cont profesional.</p>
+            <button type="button" onClick={() => { setIgGate(false); startInstagramConnect('influencer') }}
+              style={{ width: '100%', minHeight: 50, borderRadius: 14, border: 'none', background: '#17162A', color: '#fff', fontWeight: 800, fontSize: 15.5, cursor: 'pointer', marginTop: 4 }}>
+              Conectează Instagram
+            </button>
+            <button type="button" onClick={() => setIgGate(false)}
+              style={{ width: '100%', minHeight: 44, borderRadius: 12, border: 'none', background: 'transparent', color: '#5F5C75', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+              Mai târziu
+            </button>
+          </div>
+        </div>
+      )}
       <style>{`
         .cm-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:18px; align-items:stretch; }
         .cm-card { background:#fff; border:1px solid #e5e3f3; border-radius:20px; display:flex; flex-direction:column; min-width:0; cursor:pointer; transition:box-shadow .2s, border-color .2s; animation:cmUp .35s ease both; }
