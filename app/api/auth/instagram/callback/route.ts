@@ -83,6 +83,19 @@ export async function GET(req: NextRequest) {
     const tokenData = await tokenRes.json()
 
     if (!tokenRes.ok || !tokenData.access_token) {
+      // Același cod trimis de două ori (dublu-tap, Chrome/Android care reîncarcă callback-ul):
+      // prima cerere a conectat deja contul, a doua primește „code has been used”. Nu e o eroare pentru utilizator.
+      const errText = String(tokenData.error_message || tokenData.error?.message || '')
+      if (/has been used|already been used/i.test(errText)) {
+        const admin0 = createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } })
+        const t0 = kind === 'brand' ? 'brands' : 'influencers'
+        // prima cerere poate fi încă în lucru: așteptăm puțin înainte să verificăm
+        for (let i = 0; i < 4; i++) {
+          const { data: row } = await admin0.from(t0).select('instagram_connected').eq('user_id', savedUserId).maybeSingle()
+          if (row?.instagram_connected) return NextResponse.redirect(profileUrl(host, 'instagram=success'))
+          await new Promise(r => setTimeout(r, 1500))
+        }
+      }
       console.error('[IG Callback] Token exchange failed', {
         status: tokenRes.status,
         data: tokenData,
