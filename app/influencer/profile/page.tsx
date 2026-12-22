@@ -866,12 +866,17 @@ export default function ProfilePage() {
                           >
                             Conectează Instagram
                           </Button>
-                          <button
-                            onClick={() => openAddSocial(platform.id)}
-                            className="text-xs text-muted-foreground hover:text-foreground underline"
-                          >
-                            sau adaugă manual
-                          </button>
+                          <span className="text-xs text-muted-foreground text-right" style={{ maxWidth: 240, lineHeight: 1.4 }}>
+                            Ai cont personal? Treci-l pe Creator (gratuit) din Instagram → Setări → Tip de cont. Sau{' '}
+                            <button
+                              onClick={() => openAddSocial(platform.id)}
+                              className="text-xs text-muted-foreground hover:text-foreground underline"
+                              style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+                            >
+                              adaugă-l manual
+                            </button>
+                            {' '}(fără eticheta „Instagram verificat”).
+                          </span>
                         </div>
                       )
                     ) : (

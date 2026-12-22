@@ -1161,6 +1161,7 @@ export default function AdminCampaigns() {
 
       // Auto-accept
       auto_accept_influencers: selectedCampaign.auto_accept_influencers ?? false,
+      require_ig_connected: selectedCampaign.require_ig_connected ?? false,
 
       // Tasks Stories
       tasks_stories_count: selectedCampaign.tasks_stories_count || 0,
@@ -3407,6 +3408,15 @@ export default function AdminCampaigns() {
                   <div>
                     <p className="text-sm font-bold text-gray-900">Acceptare automată</p>
                     <p className="text-xs text-gray-500 mt-0.5">Influencerii care îndeplinesc criteriile sunt acceptați automat fără review manual.</p>
+                  </div>
+                </label>
+                <label className="flex items-start gap-3 p-3 mt-2 border-2 border-gray-100 rounded-xl cursor-pointer hover:border-indigo-200">
+                  <input type="checkbox" checked={!!editForm.require_ig_connected}
+                    onChange={e => setEditForm((p: any) => ({ ...p, require_ig_connected: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-indigo-500" />
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">Doar creatori cu Instagram conectat</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Cine nu și-a conectat Instagramul prin Meta nu poate aplica; primește butonul „Conectează Instagram”. Cine a aplicat deja rămâne înscris.</p>
                   </div>
                 </label>
               </div>

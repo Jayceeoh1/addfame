@@ -852,6 +852,17 @@ export async function applyToCampaign(campaignId: string, message?: string, deli
       }
     }
 
+    // Campanie „doar creatori cu Instagram conectat” (SQL 94). Citire tolerantă: fără coloană, regula nu se aplică.
+    {
+      const { data: rq, error: rqErr } = await admin.from('campaigns').select('require_ig_connected').eq('id', campaignId).maybeSingle()
+      if (!rqErr && (rq as any)?.require_ig_connected) {
+        const { data: igc } = await admin.from('influencers').select('instagram_connected').eq('id', inf.id).maybeSingle()
+        if (!(igc as any)?.instagram_connected) {
+          return { error: 'Conectează-ți Instagramul pentru a putea aplica la această campanie.', requiresInstagram: true }
+        }
+      }
+    }
+
     // Țintirea brandului (categorii / nișe), verificată pe server — nu doar ascunsă în listă.
     // Coloanele pot lipsi până rulează SQL 17: atunci eroarea se ignoră și campania se comportă ca înainte.
     const { data: targeting, error: targetErr } = await admin

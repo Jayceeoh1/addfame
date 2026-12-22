@@ -2,6 +2,7 @@
 import { campaignName } from '@/lib/campaign-name'
 // @ts-nocheck
 import { applyToCampaign } from '@/app/actions/collaborations'
+import { startInstagramConnect } from '@/lib/ig-connect'
 import { profileMissing as computeMissing, profilePercent, PROFILE_COLUMNS, type MissingItem } from '@/lib/profile-complete'
 import { PushToggle } from '@/components/shared/PushToggle'
 import React from 'react'
@@ -346,6 +347,7 @@ export default function CampaignsPage() {
   const [applyOffer, setApplyOffer] = useState('')
   const [applyAddress, setApplyAddress] = useState({ name: '', phone: '', address: '', city: '', county: '', postal: '' })
   const [applyError, setApplyError] = useState<string | null>(null)
+  const [applyNeedsIg, setApplyNeedsIg] = useState(false)
   const [justApplied, setJustApplied] = useState<string | null>(null)
   const [invitedIds, setInvitedIds] = useState<Set<string>>(new Set())
   const [collabAmounts, setCollabAmounts] = useState<Record<string, number>>({})
@@ -462,6 +464,7 @@ export default function CampaignsPage() {
       }
       if (result.error) {
         setApplyError(result.error)
+        setApplyNeedsIg(!!result.requiresInstagram)
         setActionLoading(null)
         return
       }
@@ -841,7 +844,7 @@ export default function CampaignsPage() {
                   key={c.id}
                   className={`cm-card ${applied ? 'applied' : ''} ${urgent && !applied ? 'urgent' : ''}`}
                   style={{ animationDelay: `${Math.min(i, 9) * 0.04}s` }}
-                  onClick={() => { setSelected(c); setApplyMsg(''); setApplyOffer(''); setApplyError(null) }}
+                  onClick={() => { setSelected(c); setApplyMsg(''); setApplyOffer(''); setApplyError(null); setApplyNeedsIg(false) }}
                 >
                   <div className={`cm-cover ${img ? 'img' : ''}`}>
                     {img && <img src={img} alt={c.title} />}
@@ -1179,6 +1182,16 @@ export default function CampaignsPage() {
                   {applyError && (
                     <div className="cm-note" style={{ background: '#fff4f2', border: '1px solid #f3c9c4', color: '#b42318', fontSize: 14, alignItems: 'flex-start' }}>
                       <AlertCircle size={16} style={{ flex: 'none', marginTop: 2 }} />{applyError}
+                    </div>
+                  )}
+                  {(applyNeedsIg || ((selected as any)?.require_ig_connected && !creatorRow?.instagram_connected)) && (
+                    <div className="cm-note" style={{ background: '#fdf2f8', border: '1px solid #f5c2dd', color: '#831843', fontSize: 14, flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                      <b>Această campanie e doar pentru creatori cu Instagramul conectat.</b>
+                      <span>Conectează-l în 30 de secunde, apoi revii și aplici. Ai nevoie de cont Instagram Creator sau Business (gratuit).</span>
+                      <button type="button" onClick={() => startInstagramConnect('influencer')}
+                        style={{ minHeight: 46, borderRadius: 12, border: 'none', background: '#17162A', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+                        Conectează Instagram
+                      </button>
                     </div>
                   )}
 

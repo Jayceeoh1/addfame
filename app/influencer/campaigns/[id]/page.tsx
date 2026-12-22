@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { applyToCampaign } from '@/app/actions/collaborations'
+import { startInstagramConnect } from '@/lib/ig-connect'
 import {
   ArrowLeft, Clock, CheckCircle, AlertCircle, Send,
   Globe, Calendar, Users, Zap, Star, MessageSquare,
@@ -28,6 +29,8 @@ export default function CampaignBriefPage() {
   const [loading, setLoading] = useState(true)
   const [applying, setApplying] = useState(false)
   const [applyError, setApplyError] = useState('')
+  const [igConnected, setIgConnected] = useState(true)
+  const [needIg, setNeedIg] = useState(false)
   const [applied, setApplied] = useState(false)
   const [alreadyApplied, setAlreadyApplied] = useState(false)
   const [applyMsg, setApplyMsg] = useState('')
@@ -50,10 +53,11 @@ export default function CampaignBriefPage() {
       const { data: { user } } = await sb.auth.getUser()
       if (!user) { router.replace('/auth/login'); return }
 
-      const { data: inf } = await sb.from('influencers').select('id, blacklisted').eq('user_id', user.id).single()
+      const { data: inf } = await sb.from('influencers').select('id, blacklisted, instagram_connected').eq('user_id', user.id).single()
       if (inf) {
         setInfluencerId(inf.id)
         if (inf.blacklisted) setApplyError('Contul tău este suspendat și nu poți aplica la campanii.')
+        setIgConnected(!!inf.instagram_connected)
       }
 
       const { data: camp, error } = await sb
@@ -107,6 +111,7 @@ export default function CampaignBriefPage() {
         setShowApplyForm(false)
         notify('Aplicație trimisă! Brandul te va contacta în curând.')
       } else {
+        if ((result as any).requiresInstagram) setNeedIg(true)
         notify(result.error || 'Eroare la aplicare', false)
       }
     } catch (e: any) { notify(e.message || 'Eroare', false) }
@@ -285,11 +290,21 @@ export default function CampaignBriefPage() {
                     <AlertCircle size={16} style={{ flex: 'none', marginTop: 2 }} /> {applyError}
                   </div>
                 )}
+                {(needIg || (campaign?.require_ig_connected && !igConnected)) && !applyError && !expired && !closed ? (
+                  <div className="iu-col" style={{ gap: 10, padding: '12px 14px', borderRadius: 12, background: '#fdf2f8', border: '1px solid #f5c2dd', color: '#831843' }}>
+                    <b className="iu-sm">Această campanie e doar pentru creatori cu Instagramul conectat.</b>
+                    <span className="iu-sm">Conectează-l în 30 de secunde, apoi revii și aplici. Ai nevoie de cont Instagram Creator sau Business (gratuit).</span>
+                    <button type="button" onClick={() => startInstagramConnect('influencer')} className="iu-btn p big" style={{ width: '100%' }}>
+                      Conectează-ți Instagramul pentru a putea aplica
+                    </button>
+                  </div>
+                ) : (
                 <button onClick={() => setShowApplyForm(true)}
                   disabled={expired || closed || !!applyError}
                   className="iu-btn p big" style={{ width: '100%' }}>
                   {expired ? 'Campanie expirată' : closed ? 'Înscrieri închise' : needsAddress ? <><Zap size={18} />Aplică + adresă livrare</> : <><Zap size={18} />Aplică acum</>}
                 </button>
+                )}
               </>
             )}
           </div>

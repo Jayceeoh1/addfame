@@ -1363,7 +1363,7 @@ export async function adminUpdateCampaign(
       'campaign_type', 'offer_type', 'offer_name', 'offer_value', 'work_days', 'enroll_days',
       'offer_description', 'offer_image_url', 'offer_image_urls', 'offer_count',
       'delivery_method', 'pickup_location_name', 'pickup_location_address',
-      'reservation_required', 'auto_accept_influencers',
+      'reservation_required', 'auto_accept_influencers', 'require_ig_connected',
       'ads_contract', 'ads_months', 'review_required',
       'story_include_instagram', 'story_include_atmosphere',
       'story_include_product', 'story_instructions',
