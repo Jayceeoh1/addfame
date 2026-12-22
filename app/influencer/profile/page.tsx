@@ -846,8 +846,9 @@ export default function ProfilePage() {
                             onClick={() => { startInstagramConnect('influencer') }}
                             className="bg-gradient-to-r from-primary to-accent"
                           >
-                            Conectează cu API
+                            Conectează Instagram
                           </Button>
+                          <span className="text-xs text-muted-foreground text-right" style={{ maxWidth: 220 }}>Urmăritorii devin verificați și apari mai sus la branduri</span>
                           <button
                             onClick={() => openAddSocial(platform.id)}
                             className="text-xs text-muted-foreground hover:text-foreground underline"
@@ -863,7 +864,7 @@ export default function ProfilePage() {
                             onClick={() => { startInstagramConnect('influencer') }}
                             className="bg-gradient-to-r from-primary to-accent"
                           >
-                            Conectează cu Instagram
+                            Conectează Instagram
                           </Button>
                           <button
                             onClick={() => openAddSocial(platform.id)}
