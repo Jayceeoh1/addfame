@@ -1,5 +1,6 @@
 'use client'
 // @ts-nocheck
+import { startInstagramConnect } from '@/lib/ig-connect'
 
 import InstagramPosts from '@/components/influencer/InstagramPosts'
 import { useEffect, useRef, useState } from 'react'
@@ -759,7 +760,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Nivelul creatorului (Nano … Mega) */}
-        <TierCard connected={!!igData?.connected} followers={igData?.followers || 0} manual={manualFollowers({ instagram_followers: igFollowers, tt_followers: ttFollowers, platforms: socialLinks })} onConnect={() => { window.location.href = '/api/auth/instagram' }} />
+        <TierCard connected={!!igData?.connected} followers={igData?.followers || 0} manual={manualFollowers({ instagram_followers: igFollowers, tt_followers: ttFollowers, platforms: socialLinks })} onConnect={() => { startInstagramConnect('influencer') }} />
 
         {/* Social Accounts */}
         <div className="iu-card iu-card-pad">
@@ -842,7 +843,7 @@ export default function ProfilePage() {
                         <div className="flex flex-col items-end gap-1">
                           <Button
                             size="sm"
-                            onClick={() => { window.location.href = '/api/auth/instagram' }}
+                            onClick={() => { startInstagramConnect('influencer') }}
                             className="bg-gradient-to-r from-primary to-accent"
                           >
                             Conectează cu API
@@ -859,7 +860,7 @@ export default function ProfilePage() {
                         <div className="flex flex-col items-end gap-1">
                           <Button
                             size="sm"
-                            onClick={() => { window.location.href = '/api/auth/instagram' }}
+                            onClick={() => { startInstagramConnect('influencer') }}
                             className="bg-gradient-to-r from-primary to-accent"
                           >
                             Conectează cu Instagram

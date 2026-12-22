@@ -1,4 +1,5 @@
 'use client'
+import { startInstagramConnect } from '@/lib/ig-connect'
 // Fereastră în dashboard pentru creatorii aprobați care nu și-au conectat Instagramul.
 // Apare la 1,5 s după încărcare; „Mai târziu” o ascunde 3 zile pe acest dispozitiv (per cont).
 import { useEffect, useState } from 'react'
@@ -30,7 +31,7 @@ export default function InstagramConnectPrompt({ userId, connected, approved }: 
 
   if (!open || !userId) return null
   const later = () => { try { localStorage.setItem(key(userId), String(Date.now() + HIDE_MS)) } catch {} ; setOpen(false) }
-  const connect = () => { try { localStorage.setItem(key(userId), String(Date.now() + HIDE_MS)) } catch {} ; window.location.href = '/api/auth/instagram' }
+  const connect = () => { try { localStorage.setItem(key(userId), String(Date.now() + HIDE_MS)) } catch {} ; startInstagramConnect('influencer') }
 
   return (
     <div onClick={later} onKeyDown={e => { if (e.key === 'Escape') later() }}

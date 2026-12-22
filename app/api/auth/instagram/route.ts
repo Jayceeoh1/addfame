@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
+import { verifyIgHandoff } from '@/lib/ig-handoff'
 
 const INSTAGRAM_APP_ID = process.env.INSTAGRAM_APP_ID!
 
@@ -10,7 +11,7 @@ const SCOPES = ['instagram_business_basic'].join(',')
 
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies()
-  const kind = req.nextUrl.searchParams.get('kind') === 'brand' ? 'brand' : 'influencer'
+  let kind: 'influencer' | 'brand' = req.nextUrl.searchParams.get('kind') === 'brand' ? 'brand' : 'influencer'
 
   // ── Verifică că userul e logat înainte să pornim OAuth ────────────────────
   // Altfel primim codul înapoi și nu știm în ce influencer să-l salvăm.
@@ -24,7 +25,11 @@ export async function GET(req: NextRequest) {
       },
     }
   )
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user: sessionUser } } = await supabase.auth.getUser()
+  // Din aplicația de iPhone fluxul pornește în Safari, fără sesiune: atunci biletul semnat spune cine este.
+  const handoff = sessionUser ? null : verifyIgHandoff(req.nextUrl.searchParams.get('handoff'))
+  if (handoff) kind = handoff.kind
+  const user = sessionUser ?? (handoff ? { id: handoff.userId } : null)
   if (!user) {
     return NextResponse.redirect(new URL(`/auth/login?redirect=${kind === 'brand' ? '/brand/settings' : '/influencer/profile'}`, req.url))
   }
@@ -59,6 +64,8 @@ export async function GET(req: NextRequest) {
   // corect primește token-ul.
   cookieStore.set('ig_oauth_user', user.id, cookieOpts)
   cookieStore.set('ig_oauth_kind', kind, cookieOpts)
+  if (handoff) cookieStore.set('ig_oauth_handoff', '1', cookieOpts)
+  else cookieStore.delete({ name: 'ig_oauth_handoff', path: '/', domain: '.addfame.ro' })
 
   // ── Construim URL-ul de autorizare ────────────────────────────────────────
   // Folosim www.instagram.com/oauth/authorize (endpoint-ul nou, recomandat

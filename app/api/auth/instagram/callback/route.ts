@@ -8,7 +8,9 @@ const INSTAGRAM_APP_SECRET = process.env.INSTAGRAM_APP_SECRET!
 
 // Toate redirect-urile de succes/eroare merg pe același host pe care a
 // aterizat callback-ul, ca să nu introducem inutil 307-uri.
-function backUrl(host: string, kind: string, query: string) {
+function backUrl(host: string, kind: string, query: string, handoff = false) {
+  // pornit din aplicația de iPhone (în Safari): pagina publică „întoarce-te în aplicație”
+  if (handoff) return `https://${host}/instagram-conectat?${query}&kind=${kind}`
   return `https://${host}${kind === 'brand' ? '/brand/settings' : '/influencer/profile'}?${query}`
 }
 
@@ -18,6 +20,7 @@ function clearOauthCookies(store: Awaited<ReturnType<typeof cookies>>) {
   store.delete({ name: 'ig_oauth_redirect', ...opts })
   store.delete({ name: 'ig_oauth_user', ...opts })
   store.delete({ name: 'ig_oauth_kind', ...opts })
+  store.delete({ name: 'ig_oauth_handoff', ...opts })
 }
 
 export async function GET(req: NextRequest) {
@@ -34,7 +37,8 @@ export async function GET(req: NextRequest) {
   const savedRedirect = cookieStore.get('ig_oauth_redirect')?.value
   const savedUserId = cookieStore.get('ig_oauth_user')?.value
   const kind: 'brand' | 'influencer' = cookieStore.get('ig_oauth_kind')?.value === 'brand' ? 'brand' : 'influencer'
-  const profileUrl = (h: string, q: string) => backUrl(h, kind, q)
+  const handoff = cookieStore.get('ig_oauth_handoff')?.value === '1'
+  const profileUrl = (h: string, q: string) => backUrl(h, kind, q, handoff)
 
   // Cookie-urile sunt one-time — le ștergem imediat.
   clearOauthCookies(cookieStore)

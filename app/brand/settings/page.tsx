@@ -1,4 +1,5 @@
 'use client'
+import { startInstagramConnect } from '@/lib/ig-connect'
 
 import { useEffect, useState } from 'react'
 import { PushToggle } from '@/components/shared/PushToggle'
@@ -688,7 +689,7 @@ export default function BrandSettingsPage() {
                   </div>
                 ) : (
                   <Button
-                    onClick={() => { window.location.href = '/api/auth/instagram?kind=brand' }}
+                    onClick={() => { startInstagramConnect('brand') }}
                     className="bg-gradient-to-r from-primary to-accent"
                   >
                     Conectează cu Instagram
