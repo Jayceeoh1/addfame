@@ -469,6 +469,7 @@ function InfluencerCard({ influencer, isSaved, onSave, onClick, stats }: {
             {influencer.instagram_connected && (
               <span className="bu-row bu-xs" style={{ gap: 4, fontWeight: 700, color: '#14532d' }}>
                 <Instagram className="w-3.5 h-3.5 text-pink-500" /> {(influencer.ig_followers || 0).toLocaleString()}
+                <span className="bu-chip" title="Urmăritori preluați direct de la Instagram" style={{ background: '#dcf5ec', color: '#14532d', height: 18, fontSize: 10.5, padding: '0 6px' }}>Instagram verificat</span>
               </span>
             )}
             {(influencer.platforms ?? []).filter(p => !(p.platform === 'instagram' && influencer.instagram_connected)).slice(0, 2).map((p, i) => (
@@ -735,9 +736,12 @@ export default function BrandInfluencersPage() {
     else if (sortBy === 'engagement') list.sort((a, b) => (b.ig_engagement_rate || 0) - (a.ig_engagement_rate || 0))
     else if (sortBy === 'success') list.sort((a, b) => (statsMap[b.id]?.successRate || 0) - (statsMap[a.id]?.successRate || 0))
     else if (sortBy === 'rating') list.sort((a, b) => ratingScore(b) - ratingScore(a))
+    // întâi profilurile verificate, apoi cele cu Instagramul conectat prin Meta (date reale, nu completate de mână)
     list.sort((a, b) => {
       if (a.is_verified && !b.is_verified) return -1
       if (!a.is_verified && b.is_verified) return 1
+      if (a.instagram_connected && !b.instagram_connected) return -1
+      if (!a.instagram_connected && b.instagram_connected) return 1
       return 0
     })
     return list
