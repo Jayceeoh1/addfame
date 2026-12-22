@@ -23,6 +23,7 @@ import WhatsAppOptInCard from '@/components/influencer/WhatsAppOptInCard'
 import ShakeTreeCard from '@/components/influencer/ShakeTreeCard'
 import ChallengeCard from '@/components/challenge/ChallengeCard'
 import NominationCard from '@/components/vote/NominationCard'
+import InstagramConnectPrompt from '@/components/influencer/InstagramConnectPrompt'
 import { useIsNativeApp } from '@/lib/native-app'
 
 function TikTokIcon({ className }: { className?: string }) {
@@ -681,6 +682,7 @@ export default function InfluencerDashboard() {
       {userId && <AnnouncementBanner userId={userId} />}
       <FeaturedCampaignCard />
       <WhatsAppOptInCard />
+      <InstagramConnectPrompt userId={userId} connected={!!profile?.instagram_connected} approved={profile?.approval_status === 'approved'} />
       <NominationCard />
       <ChallengeCard />
       <ShakeTreeCard />
