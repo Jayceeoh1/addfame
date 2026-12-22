@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/supabase/verify-admin'
-import { referralProfileReady, PROFILE_COLUMNS } from '@/lib/profile-complete'
+import { referralProfileReady, identityKeys, PROFILE_COLUMNS } from '@/lib/profile-complete'
 import {
   type Challenge, type Mission, type MissionKey, MISSION_KEYS, THEMES,
   roToday, isDay, phaseOf, streakLength, hiddenSpot, goldenDay, rollGiftPoints,
@@ -171,8 +171,9 @@ async function awardReferrerForInvitee(admin: ReturnType<typeof createAdminClien
     const ch = known ?? (await liveChallenge(admin, undefined, user.email))
     if (!ch || !referralAwardEligible(inf, { emailConfirmed: true, startsOn: ch.starts_on })) return false
     if (await isBanned(admin, ch.id, inf.id)) return false
-    const { data: referrer } = await admin.from('influencers').select('id').eq('referral_code', String(inf.referred_by).toUpperCase()).maybeSingle()
+    const { data: referrer } = await admin.from('influencers').select('id, instagram_handle, platforms, phone').eq('referral_code', String(inf.referred_by).toUpperCase()).maybeSingle()
     if (!referrer || referrer.id === inf.id) return false
+    if (await duplicatePerson(admin, ch.id, inf, referrer)) return false
     const missions = await missionsOf(admin, ch.id)
     const r = await award(admin, ch, referrer.id, 'ref_influencer', { ref: inf.id, mission: mission(missions, 'ref_influencer') })
     if (r.ok) await notifyOnce(admin, ch, referrer.id, `ref-${inf.id}`, `👥 +${r.points} puncte în ${ch.name}!`,
@@ -182,6 +183,23 @@ async function awardReferrerForInvitee(admin: ReturnType<typeof createAdminClien
     console.error('[challenge referral]', e)
     return false
   }
+}
+
+/**
+ * Conturi duble: invitatul are același Instagram/TikTok sau telefon ca cel care l-a invitat
+ * sau ca un alt invitat care a adus deja puncte în acest concurs → nu se mai dau puncte.
+ */
+async function duplicatePerson(admin: ReturnType<typeof createAdminClient>, challengeId: string, inf: any, referrer: any) {
+  const mine = new Set(identityKeys(inf))
+  if (!mine.size) return false
+  if (identityKeys(referrer).some(k => mine.has(k))) return true
+  const { data: rows } = await admin.from('challenge_points').select('ref').eq('challenge_id', challengeId).eq('mission', 'ref_influencer')
+  const ids = [...new Set((rows || []).map(r => String(r.ref)).filter(id => id && id !== inf.id))]
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: others } = await admin.from('influencers').select('id, instagram_handle, platforms, phone').in('id', ids.slice(i, i + 200))
+    if ((others || []).some(o => identityKeys(o).some(k => mine.has(k)))) return true
+  }
+  return false
 }
 
 /** Apelat după salvarea profilului (și la intrările următoare din aceeași zi): acordă invitația dacă tocmai s-au îndeplinit condițiile. */

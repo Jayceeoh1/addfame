@@ -95,6 +95,38 @@ function referralHasIgOrTikTok(inf: any): boolean {
   })
 }
 
+/** Handle-ul (fără @, cu litere mici) dintr-un handle sau link de profil Instagram/TikTok valid; altfel null. */
+export function socialHandleOf(value: unknown, kind: 'instagram' | 'tiktok'): string | null {
+  if (!validSocialHandle(value, kind)) return null
+  const raw = s(value)
+  if (!/instagram\.com|tiktok\.com/i.test(raw) && !/^https?:\/\//i.test(raw)) return raw.replace(/^@+/, '').toLowerCase()
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw.replace(/^\/+/, ''))
+    const first = decodeURIComponent(u.pathname.split('/').filter(Boolean)[0] || '')
+    return first.replace(/^@/, '').toLowerCase() || null
+  } catch { return null }
+}
+
+/**
+ * „Amprenta” unei persoane: conturile ei de Instagram/TikTok și numărul de telefon.
+ * Două conturi AddFame cu aceeași amprentă sunt, foarte probabil, aceeași persoană (cont dublu).
+ */
+export function identityKeys(inf: any): string[] {
+  const keys = new Set<string>()
+  const ig = socialHandleOf(inf?.instagram_handle, 'instagram'); if (ig) keys.add('ig:' + ig)
+  const p = inf?.platforms
+  const list: any[] = Array.isArray(p) ? p : p && typeof p === 'object' ? Object.entries(p).map(([platform, url]) => ({ platform, url })) : []
+  for (const x of list) {
+    const name = s(x?.platform || x?.key || x?.id).toLowerCase()
+    if (name !== 'instagram' && name !== 'tiktok') continue
+    const h = socialHandleOf(x?.url || x?.handle || x?.username, name)
+    if (h) keys.add((name === 'instagram' ? 'ig:' : 'tt:') + h)
+  }
+  const digits = s(inf?.phone).replace(/\D/g, '')
+  if (digits.length >= 9) keys.add('tel:' + digits.slice(-9))
+  return [...keys]
+}
+
 /**
  * Profilul care aduce puncte de invitație la concurs: nume, bio, nișe (deja cerute la înscriere),
  * poză, telefon și un cont real de Instagram sau TikTok.
