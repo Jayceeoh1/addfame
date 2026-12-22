@@ -192,6 +192,7 @@ function toJpeg(file: File, max: number): Promise<Blob> {
 
 export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
+  const [ttConnected, setTtConnected] = useState(false) // TikTok conectat prin API → ascundem rândul manual
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -768,9 +769,9 @@ export default function ProfilePage() {
           <h2 className="mb-2">Conturi sociale</h2>
           <p className="text-sm text-muted-foreground mb-5">Conectează-ți profilurile sociale ca brandurile să te descopere</p>
 
-          <TikTokConnectCard />
+          <TikTokConnectCard onStatus={setTtConnected} />
           <div className="space-y-3">
-            {SOCIAL_PLATFORMS.map(platform => {
+            {SOCIAL_PLATFORMS.filter(p => !(p.id === 'tiktok' && ttConnected)).map(platform => {
               const Icon = platform.icon
               const connected = socialLinks.find(s => s.platform === platform.id)
               return (

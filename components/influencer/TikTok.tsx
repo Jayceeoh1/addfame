@@ -31,8 +31,9 @@ function useTikTok(refresh: boolean) {
 }
 
 /** Cardul din Profil: „Conectează TikTok” sau contul conectat, cu urmăritorii verificați. */
-export function TikTokConnectCard() {
+export function TikTokConnectCard({ onStatus }: { onStatus?: (connected: boolean) => void } = {}) {
   const { data, load } = useTikTok(false)
+  useEffect(() => { if (data) onStatus?.(!!data.connected) }, [data, onStatus])
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
