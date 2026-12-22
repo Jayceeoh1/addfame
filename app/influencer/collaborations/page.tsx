@@ -1,6 +1,7 @@
 'use client'
 import { AUTO_CONTRACT_IN_CAMPAIGN } from '@/lib/cesiune-clauses'
 import InstagramPosts from '@/components/influencer/InstagramPosts'
+import { TikTokVideos } from '@/components/influencer/TikTok'
 import { campaignName } from '@/lib/campaign-name'
 // @ts-nocheck
 import React from 'react'
@@ -599,6 +600,7 @@ function DeliverableSection({ collab, onUpdated }: { collab: Collaboration; onUp
           ))}
           <button type="button" onClick={addUrl} className="ic-linkbtn">+ Adaugă alt link (story, post, reel etc.)</button>
           <InstagramPosts mode="pick" picked={urls} onPick={pickIg} />
+          <TikTokVideos picked={urls} onPick={pickIg} />
         </div>
       </div>
 

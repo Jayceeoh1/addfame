@@ -1,6 +1,7 @@
 'use client'
 // @ts-nocheck
 import { startInstagramConnect } from '@/lib/ig-connect'
+import { TikTokConnectCard } from '@/components/influencer/TikTok'
 
 import InstagramPosts from '@/components/influencer/InstagramPosts'
 import { useEffect, useRef, useState } from 'react'
@@ -767,6 +768,7 @@ export default function ProfilePage() {
           <h2 className="mb-2">Conturi sociale</h2>
           <p className="text-sm text-muted-foreground mb-5">Conectează-ți profilurile sociale ca brandurile să te descopere</p>
 
+          <TikTokConnectCard />
           <div className="space-y-3">
             {SOCIAL_PLATFORMS.map(platform => {
               const Icon = platform.icon

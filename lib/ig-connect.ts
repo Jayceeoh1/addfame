@@ -19,3 +19,15 @@ export async function startInstagramConnect(kind: 'influencer' | 'brand' = 'infl
   const back = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', back); window.location.reload() } }
   setTimeout(() => document.addEventListener('visibilitychange', back), 1000)
 }
+
+/** La fel pentru TikTok: direct pe site și pe Android, prin Safari cu bilet semnat în aplicația de iPhone. */
+export async function startTikTokConnect() {
+  const direct = '/api/auth/tiktok'
+  if (!isIOSApp()) { window.location.href = direct; return }
+  const r: any = await createInstagramHandoff('influencer').catch(() => null)
+  if (!r?.token) { window.location.href = direct; return }
+  const opened = window.open(`${window.location.origin}/api/auth/tiktok?handoff=${encodeURIComponent(r.token)}`, '_blank')
+  if (!opened) { window.location.href = direct; return }
+  const back = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', back); window.location.reload() } }
+  setTimeout(() => document.addEventListener('visibilitychange', back), 1000)
+}
