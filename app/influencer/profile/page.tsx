@@ -341,6 +341,12 @@ export default function ProfilePage() {
     }
   }
 
+  // Butonul „Salvează profilul” apare doar când s-a modificat ceva față de ce e salvat.
+  const formSnapshot = JSON.stringify([name, slug, bio, country, niches, socialLinks, avatar, priceStory, priceReel, pricePost, igFollowers, ttFollowers, priceYoutube, priceMin])
+  const savedSnapshot = useRef<string | null>(null)
+  useEffect(() => { if (!loading && savedSnapshot.current === null) savedSnapshot.current = formSnapshot }, [loading, formSnapshot])
+  const isDirty = !loading && savedSnapshot.current !== null && savedSnapshot.current !== formSnapshot
+
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file || !userId) return
@@ -506,6 +512,7 @@ export default function ProfilePage() {
 
       if (updateError) throw updateError
       syncChallengeReferral()
+      savedSnapshot.current = formSnapshot
 
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
@@ -941,11 +948,11 @@ export default function ProfilePage() {
           </div>
         )}
 
-        <div className="pf-save">
+        {(isDirty || saving) && <div className="pf-save">
           <Button onClick={handleSave} disabled={saving} className="bg-gradient-to-r from-primary to-accent px-8">
             {saving ? 'Se salvează...' : 'Salvează profilul'}
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Add Social Modal */}
