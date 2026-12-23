@@ -34,6 +34,12 @@ function useTikTok(refresh: boolean) {
 export function TikTokConnectCard({ onStatus }: { onStatus?: (connected: boolean) => void } = {}) {
   const { data, load } = useTikTok(false)
   useEffect(() => { if (data) onStatus?.(!!data.connected) }, [data, onStatus])
+  // Pe telefon, conectarea se termină în browser: când creatorul revine în aplicație, reîncărcăm starea.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') load(false) }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
