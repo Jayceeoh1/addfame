@@ -122,7 +122,8 @@ export async function wipeTiktok(admin: SupabaseClient, influencerId: string) {
 
 /** Cine vede butonul cât timp aplicația TikTok e în Sandbox (doar conturile de test). */
 export function tiktokEnabledFor(email: string | null | undefined): boolean {
-  if (process.env.TIKTOK_PUBLIC === '1') return true
+  // Aplicația TikTok e aprobată (Production, 23.12.2026): pornit pentru toți. TIKTOK_PUBLIC=0 o oprește din nou.
+  if (process.env.TIKTOK_PUBLIC !== '0') return true
   const list = String(process.env.TIKTOK_TEST_EMAILS || 'test@addfame.ro').toLowerCase().split(/[\s,;]+/).filter(Boolean)
   return !!email && list.includes(email.toLowerCase())
 }
