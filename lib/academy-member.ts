@@ -7,6 +7,8 @@ export const ACADEMY_LAUNCH_SPOTS = 50
 /** Oferta de lansare ține până la sfârșitul zilei de 1 decembrie 2026 (ora României) sau până se ocupă locurile. */
 export const ACADEMY_LAUNCH_ENDS_AT = '2026-12-01T23:59:59+02:00'
 export const ACADEMY_BADGE_LABEL = 'Academy Member'
+// Abonările noi (și reactivările) la Academy Member sunt oprite din 25.12.2026. true = redeschide.
+export const ACADEMY_SUBSCRIPTIONS_OPEN = false
 
 type MemberFields = { is_verified?: boolean | null; badge_expires_at?: string | null; academy_free_until?: string | null }
 

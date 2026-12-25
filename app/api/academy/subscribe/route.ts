@@ -3,13 +3,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ACADEMY_PRICE_RON, ACADEMY_BADGE_LABEL, isAcademyMember } from '@/lib/academy-member'
+import { ACADEMY_PRICE_RON, ACADEMY_BADGE_LABEL, ACADEMY_SUBSCRIPTIONS_OPEN, isAcademyMember } from '@/lib/academy-member'
 import { getLaunchOffer } from '@/lib/academy-launch'
 import { syncAcademyFromStripe } from '@/lib/academy-billing'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
 export async function POST(req: NextRequest) {
+  if (!ACADEMY_SUBSCRIPTIONS_OPEN) {
+    return NextResponse.json({ error: 'Abonările la Academy Member sunt închise momentan.' }, { status: 403 })
+  }
   try {
     const sb = await createClient()
     const { data: { user } } = await sb.auth.getUser()

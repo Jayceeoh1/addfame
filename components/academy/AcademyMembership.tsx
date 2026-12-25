@@ -6,7 +6,7 @@ import { getMyMembership } from '@/app/actions/academy-member'
 import { logAcademyEvent } from '@/app/actions/academy-funnel'
 import LaunchCountdown from '@/components/academy/LaunchCountdown'
 import { useIsNativeApp } from '@/lib/native-app'
-import { ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
+import { ACADEMY_BADGE_LABEL, ACADEMY_SUBSCRIPTIONS_OPEN } from '@/lib/academy-member'
 import { loadStripe } from '@stripe/stripe-js'
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js'
 
@@ -144,7 +144,7 @@ export default function AcademyMembership({ compact = false }: { compact?: boole
         {err && <p className="am-err">{err}</p>}
         {st.hasSubscription && (
           st.canceling ? (
-            <button className="am-btn" disabled={busy} onClick={() => manage('resume')}>Reactivează abonamentul</button>
+            ACADEMY_SUBSCRIPTIONS_OPEN ? <button className="am-btn" disabled={busy} onClick={() => manage('resume')}>Reactivează abonamentul</button> : null
           ) : confirmCancel ? (
             <div className="am-row" style={{ justifyContent: 'flex-start' }}>
               <span className="am-muted">Sigur anulezi? Rămâi membru până pe {st.until ? fmtDate(st.until) : '—'}.</span>
@@ -155,6 +155,19 @@ export default function AcademyMembership({ compact = false }: { compact?: boole
             <button className="am-btn am-ghost" disabled={busy} onClick={() => setConfirmCancel(true)}>Anulează abonamentul</button>
           )
         )}
+      </div>
+    )
+  }
+
+  // Abonările noi sunt oprite: fără ofertă și fără plată, doar mesajul și facturile vechi.
+  if (!ACADEMY_SUBSCRIPTIONS_OPEN) {
+    return (
+      <div className="am-card" id="academy-member">
+        <style>{CSS}</style>
+        <div className="am-row"><span className="am-badge">🎓 {ACADEMY_BADGE_LABEL}</span></div>
+        <h3>Abonările sunt închise momentan</h3>
+        <p className="am-muted">Abonamentul {ACADEMY_BADGE_LABEL} nu mai este disponibil deocamdată. Te anunțăm în aplicație dacă îl redeschidem.</p>
+        <Invoices list={st.invoices} />
       </div>
     )
   }

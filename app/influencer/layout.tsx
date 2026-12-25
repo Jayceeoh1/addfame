@@ -17,7 +17,7 @@ import {
 import { fontVars } from '@/lib/fonts'
 import './influencer-ui.css'
 import { WITHDRAWALS_PAUSED, WALLET_HIDDEN } from '@/lib/withdrawals-config'
-import { ACADEMY_PRICE_RON } from '@/lib/academy-member'
+import { ACADEMY_PRICE_RON, ACADEMY_SUBSCRIPTIONS_OPEN } from '@/lib/academy-member'
 import { useIsNativeApp } from '@/lib/native-app'
 import InfluencerTabBar from '@/components/influencer/InfluencerTabBar'
 import { loadStripe } from '@stripe/stripe-js'
@@ -345,7 +345,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
           })}
 
           {/* ── Academy Member (ascuns în aplicația nativă: Apple cere In-App Purchase) ── */}
-          {profile !== null && !profile.is_verified && !nativeApp && (
+          {ACADEMY_SUBSCRIPTIONS_OPEN && profile !== null && !profile.is_verified && !nativeApp && (
             <div className="pt-3 mt-2" style={{ borderTop: '1.5px solid #f5f5f5' }}>
               {open ? (
                 <button
@@ -465,7 +465,7 @@ export default function InfluencerLayout({ children }: { children: React.ReactNo
 
           <div className="flex items-center gap-2 flex-shrink-0">
             {/* Badge CTA in topbar for mobile */}
-            {profile !== null && !profile.is_verified && !nativeApp && (
+            {ACADEMY_SUBSCRIPTIONS_OPEN && profile !== null && !profile.is_verified && !nativeApp && (
               <button
                 onClick={() => router.push('/influencer/academie#academy')}
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-white badge-pulse"
