@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin, requireSuperAdmin } from '@/lib/supabase/verify-admin'
 import { revalidatePath } from 'next/cache'
+import { ACADEMY_SUBSCRIPTIONS_OPEN } from '@/lib/academy-member'
 
 const BADGE_MONTHLY_PRICE = 50 // RON/lună
 
@@ -259,7 +260,9 @@ export async function expireOverdueBadges() {
       await admin.from('notifications').insert({
         user_id: inf.user_id,
         title: '⚠️ Abonamentul Academy Member a expirat',
-        body: 'Bifa Academy Member nu mai e activă. Te poți abona din nou oricând din Academie.',
+        body: ACADEMY_SUBSCRIPTIONS_OPEN
+          ? 'Bifa Academy Member nu mai e activă. Te poți abona din nou oricând din Academie.'
+          : 'Bifa Academy Member nu mai e activă. Mulțumim că ai fost membru AddFame Academy!',
         link: '/influencer/academie#academy',
         read: false,
       })

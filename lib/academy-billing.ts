@@ -2,7 +2,7 @@
 import type Stripe from 'stripe'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createSmartBillInvoice, smartBillMissingEnv } from '@/lib/smartbill'
-import { memberUntil, ACADEMY_BADGE_LABEL } from '@/lib/academy-member'
+import { memberUntil, ACADEMY_BADGE_LABEL, ACADEMY_SUBSCRIPTIONS_OPEN } from '@/lib/academy-member'
 
 const subId = (v: string | { id: string } | null | undefined) => (typeof v === 'string' ? v : v?.id) || null
 
@@ -102,16 +102,21 @@ export async function academySubscriptionChanged(sb: SupabaseClient, sub: Stripe
   if (sub.metadata?.type && sub.metadata.type !== 'ACADEMY') return false
   const inf = await findInfluencer(sb, sub.metadata?.influencer_id, sub.id)
   if (!inf) return sub.metadata?.type === 'ACADEMY'
+  // starea de dinainte: anunțăm încheierea o singură dată (sincronizarea rulează la fiecare vizită în Academie)
+  const { data: prev } = await sb.from('influencers').select('academy_sub_id, academy_sub_status').eq('id', inf.id).maybeSingle()
+  const alreadyEnded = prev?.academy_sub_id === sub.id && prev?.academy_sub_status === 'canceled'
   await sb.from('influencers').update({
     academy_sub_id: sub.id,
     academy_sub_status: deleted ? 'canceled' : sub.status,
     academy_cancel_at_period_end: deleted ? false : !!sub.cancel_at_period_end,
   }).eq('id', inf.id)
-  if (deleted) {
+  if (deleted && !alreadyEnded) {
     await sb.from('notifications').insert({
       user_id: inf.user_id,
       title: 'Abonamentul Academy s-a încheiat',
-      body: `Te poți abona din nou oricând din Academie. Lecțiile gratuite și certificatul rămân ale tale.`,
+      body: ACADEMY_SUBSCRIPTIONS_OPEN
+        ? `Te poți abona din nou oricând din Academie. Lecțiile gratuite și certificatul rămân ale tale.`
+        : `Mulțumim că ai fost membru AddFame Academy! Lecțiile gratuite și certificatul rămân ale tale.`,
       link: '/influencer/academie',
       read: false,
     })
