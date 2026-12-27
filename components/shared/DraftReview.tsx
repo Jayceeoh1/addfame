@@ -74,7 +74,8 @@ export default function DraftReview({ collabId, role, canUpload = true, required
   const draft = drafts.find(d => d.id === sel) || null
   const latest = drafts[0] || null
   const extra = role === 'influencer' && !!upInfo?.extra
-  const canSendNew = role === 'influencer' && (upInfo ? upInfo.allowed : canUpload) && (
+  // upInfo (serverul) nu știe de „postezi direct” (review_required = false): în colaborarea activă respectăm și canUpload
+  const canSendNew = role === 'influencer' && (upInfo ? upInfo.allowed && (canUpload || upInfo.extra) : canUpload) && (
     !latest || latest.status === 'changes_requested' || (extra && latest.status === 'approved'))
   // clip suplimentar nou (colaborare finalizată, nimic la brand acum)
   const offerExtra = extra && canSendNew && (!latest || latest.status === 'approved')
