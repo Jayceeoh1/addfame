@@ -1129,8 +1129,6 @@ export default function CollaborationsPage() {
   )
 
   const fmtLong = (d: string) => new Date(d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })
-  const totalGuaranteed = collabs.filter(c => c.status === 'ACTIVE' && c.reserved_amount).reduce((s, c) => s + (c.reserved_amount || 0), 0)
-  const totalPaid = collabs.filter(c => c.status === 'COMPLETED' && c.payment_amount).reduce((s, c) => s + (c.payment_amount || 0), 0)
   const toPostCount = needsDeliverable.length + needsResubmit.length
   const newInvites = invitations.filter(inv => !isExpiredInvite(inv))
   const reviewCollab = collabs.find(c => c.id === reviewModalId)
@@ -1620,15 +1618,8 @@ export default function CollaborationsPage() {
 
       {/* Câștiguri / plăți */}
       {collabs.length > 0 && (
-        <div className="ic-stats">
-          <div className="iu-card ic-stat-c">
-            <span className="iu-ico" style={{ background: BLU.bg, color: BLU.fg }}><Lock size={18} /></span>
-            <div className="ic-col"><span className="iu-label">Plată garantată</span><b className="iu-d ic-big">{fmtRon(totalGuaranteed)}</b><span className="iu-xs iu-muted">în colaborări active</span></div>
-          </div>
-          <div className="iu-card ic-stat-c">
-            <span className="iu-ico" style={{ background: GRN.bg, color: GRN.fg }}><CheckCircle size={18} /></span>
-            <div className="ic-col"><span className="iu-label">Încasat</span><b className="iu-d ic-big">{fmtRon(totalPaid)}</b><span className="iu-xs iu-muted">din colaborări finalizate</span></div>
-          </div>
+        <div className="ic-stats" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
+          {/* „Plată garantată” și „Încasat” sunt ascunse cât timp portofelul e în mentenanță */}
           <div className="iu-card ic-stat-c">
             <span className="iu-ico" style={{ background: toPostCount > 0 ? AMB.bg : GRY.bg, color: toPostCount > 0 ? AMB.fg : GRY.fg }}><Upload size={18} /></span>
             <div className="ic-col"><span className="iu-label">De trimis</span><b className="iu-d ic-big">{toPostCount}</b><span className="iu-xs iu-muted">{toPostCount === 1 ? 'dovadă de postare' : 'dovezi de postare'}</span></div>
