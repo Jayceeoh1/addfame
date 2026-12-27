@@ -291,10 +291,10 @@ const waitingDraft = (c: any) => {
 }
 const needsMaterial = (c: any) => waitingDraft(c) && !c.draft_status
 const needsAddress = (c: any) => c.status === 'ACTIVE' && isDeliveryBarter(c) && !c.delivery_name
-// Dovada postării se trimite abia după ce: a ajuns coletul (barter cu livrare) și, dacă brandul a cerut verificare, materialul e aprobat.
-const awaitingPackage = (c: any) => c.status === 'ACTIVE' && isDeliveryBarter(c) && !c.package_received_at
+// Dovada postării: ca înainte (adresă completată, fără material în așteptare); în plus, dacă brandul a cerut
+// verificarea materialului, doar după ce materialul e aprobat. Coletul NU blochează dovada (unele branduri livrează în afara platformei).
 const canSubmitProof = (c: any) =>
-  c.status === 'ACTIVE' && !c.deliverable_submitted_at && !needsAddress(c) && !awaitingPackage(c) && !waitingDraft(c) &&
+  c.status === 'ACTIVE' && !c.deliverable_submitted_at && !needsAddress(c) && !waitingDraft(c) &&
   !(c.review_required === true && c.draft_status !== 'approved')
 const isLatePost = (c: any) =>
   c.status === 'ACTIVE' && !!c.package_received_at && !c.deliverable_submitted_at && !!c.post_deadline_days &&
