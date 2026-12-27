@@ -348,6 +348,8 @@ function moneyInfo(c: any): { amt: string; tag: string; tagStyle: Pastel } | nul
   if (c.status === 'COMPLETED' && c.payment_amount) return { amt: fmtRon(c.payment_amount), tag: 'Plătit', tagStyle: { label: '', ...GRN } }
   const camp = c.campaigns
   if (!camp) return null
+  // Barter: creatorul primește produsul/voucherul, nu bani — nu afișăm „câștig” în lei
+  if (camp.campaign_type === 'BARTER') return null
   if (c.status === 'INVITED' && c.reserved_amount) return { amt: fmtRon(c.reserved_amount), tag: 'Câștig net', tagStyle: { label: '', ...VIO } }
   const perInf = camp.budget_per_influencer
     ? camp.budget_per_influencer
@@ -1348,7 +1350,7 @@ export default function CollaborationsPage() {
         )}
         {c.status === 'ACTIVE' && !c.deliverable_submitted_at && !isRejectedPost(c) && !needsAddress(c) && !waitingDraft(c) && (
           <Note tone="violet" title="Trimite dovada postului">
-            <span className="iu-xs">Publică postul și trimite link-ul pentru a primi plata.</span>
+            <span className="iu-xs">{c.campaigns?.campaign_type === 'BARTER' ? 'Publică postul și trimite link-ul ca să finalizezi colaborarea.' : 'Publică postul și trimite link-ul pentru a primi plata.'}</span>
             <button className="iu-btn p" style={{ alignSelf: 'flex-start' }} onClick={() => setDeliverableModalId(c.id)}><Upload size={15} /> Trimite dovada</button>
           </Note>
         )}
@@ -1583,7 +1585,7 @@ export default function CollaborationsPage() {
     'Fara raspuns': { t: 'Nicio invitație expirată', d: 'Invitațiile la care nu ai răspuns la timp apar aici.' },
     'Active': { t: 'Nicio colaborare activă', d: 'Colaborările acceptate, aflate în desfășurare, apar aici.' },
     'Applied': { t: 'Nicio aplicare în așteptare', d: 'Aplicările tale la campanii, în așteptarea brandului, apar aici.' },
-    'Completed': { t: 'Nicio colaborare finalizată', d: 'După aprobarea postării și plată, colaborarea apare aici.' },
+    'Completed': { t: 'Nicio colaborare finalizată', d: 'După ce postarea e aprobată, colaborarea apare aici.' },
     'Respinse': { t: 'Nicio colaborare respinsă', d: 'Aplicările sau invitațiile refuzate apar aici.' },
   }
 
@@ -1654,7 +1656,11 @@ export default function CollaborationsPage() {
             <b className="iu-sm" style={{ color: '#5b2fd0' }}>
               {needsDeliverable.length} {needsDeliverable.length > 1 ? 'colaborări active' : 'colaborare activă'} — trimite dovada postului
             </b>
-            <span className="iu-xs">Publică postul și trimite link-ul pentru a primi plata.</span>
+            <span className="iu-xs">{needsDeliverable.every(c => c.campaigns?.campaign_type === 'BARTER')
+              ? 'Publică postul și trimite link-ul ca să finalizezi colaborarea.'
+              : needsDeliverable.some(c => c.campaigns?.campaign_type === 'BARTER')
+              ? 'Publică postul și trimite link-ul: finalizezi colaborarea, iar la campaniile plătite primești plata.'
+              : 'Publică postul și trimite link-ul pentru a primi plata.'}</span>
           </div>
           <button onClick={() => { setActiveTab('Active'); setExpandedId(needsDeliverable[0]?.id) }} className="iu-btn p">Trimite</button>
         </div>
