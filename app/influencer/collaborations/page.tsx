@@ -291,6 +291,11 @@ const waitingDraft = (c: any) => {
 }
 const needsMaterial = (c: any) => waitingDraft(c) && !c.draft_status
 const needsAddress = (c: any) => c.status === 'ACTIVE' && isDeliveryBarter(c) && !c.delivery_name
+// Dovada postării se trimite abia după ce: a ajuns coletul (barter cu livrare) și, dacă brandul a cerut verificare, materialul e aprobat.
+const awaitingPackage = (c: any) => c.status === 'ACTIVE' && isDeliveryBarter(c) && !c.package_received_at
+const canSubmitProof = (c: any) =>
+  c.status === 'ACTIVE' && !c.deliverable_submitted_at && !needsAddress(c) && !awaitingPackage(c) && !waitingDraft(c) &&
+  !(c.review_required === true && c.draft_status !== 'approved')
 const isLatePost = (c: any) =>
   c.status === 'ACTIVE' && !!c.package_received_at && !c.deliverable_submitted_at && !!c.post_deadline_days &&
   (Date.now() - new Date(c.package_received_at).getTime()) > c.post_deadline_days * 86400000
@@ -1071,9 +1076,7 @@ export default function CollaborationsPage() {
 
   const invitations = collabs.filter(c => c.status === 'INVITED')
   // Active collabs that need deliverable submitted (not yet submitted, not rejected)
-  const needsDeliverable = collabs.filter(c =>
-    c.status === 'ACTIVE' && !c.deliverable_submitted_at && !c.deliverable_rejected_at
-  )
+  const needsDeliverable = collabs.filter(c => canSubmitProof(c) && !c.deliverable_rejected_at)
   // Active collabs that were rejected and need resubmission
   const needsResubmit = collabs.filter(c =>
     c.status === 'ACTIVE' && !!c.deliverable_rejected_at && !c.deliverable_submitted_at
@@ -1346,7 +1349,7 @@ export default function CollaborationsPage() {
             </span>
           </Note>
         )}
-        {c.status === 'ACTIVE' && !c.deliverable_submitted_at && !isRejectedPost(c) && !needsAddress(c) && !waitingDraft(c) && (
+        {canSubmitProof(c) && !isRejectedPost(c) && (
           <Note tone="violet" title="Trimite dovada postului">
             <span className="iu-xs">{c.campaigns?.campaign_type === 'BARTER' ? 'Publică postul și trimite link-ul ca să finalizezi colaborarea.' : 'Publică postul și trimite link-ul pentru a primi plata.'}</span>
             <button className="iu-btn p" style={{ alignSelf: 'flex-start' }} onClick={() => setDeliverableModalId(c.id)}><Upload size={15} /> Trimite dovada</button>
