@@ -182,7 +182,7 @@ function toJpeg(file: File, max: number): Promise<Blob> {
         if (!ctx) { URL.revokeObjectURL(url); reject(new Error('canvas')); return }
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h)
         ctx.drawImage(img, 0, 0, w, h)
-        canvas.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error('blob')) }, 'image/jpeg', 0.88)
+        canvas.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error('blob')) }, 'image/jpeg', 0.82)
       } catch (err) { URL.revokeObjectURL(url); reject(err) }
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')) }
@@ -362,7 +362,7 @@ export default function ProfilePage() {
     // Orice poză (inclusiv HEIC de pe iPhone) se transformă în JPG, ca să se vadă în toate browserele
     let jpg: Blob
     try {
-      jpg = await toJpeg(file, 800)
+      jpg = await toJpeg(file, 600)
     } catch {
       // Chrome / Windows nu citesc HEIC: îl convertim întâi în JPG direct în browser
       const isHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name)
@@ -371,7 +371,7 @@ export default function ProfilePage() {
         const heic2any = (await import('heic2any')).default
         const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 })
         const converted = Array.isArray(out) ? out[0] : out
-        jpg = await toJpeg(new File([converted], 'avatar.jpg', { type: 'image/jpeg' }), 800)
+        jpg = await toJpeg(new File([converted], 'avatar.jpg', { type: 'image/jpeg' }), 600)
       } catch {
         setAvatarUploading(false)
         setError('Nu am putut citi poza. Încearcă altă fotografie (JPG, PNG sau HEIC).')
