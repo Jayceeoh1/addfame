@@ -149,6 +149,15 @@ export async function syncInstagram(
   return { ok: true, followers: profile.followers_count ?? 0, engagement, media: media.length }
 }
 
+/** Reîmprospătează statisticile postărilor din campanii ale unui creator (butonul „Actualizează” din raport). */
+export async function refreshInsightsFor(admin: SupabaseClient, influencerId: string) {
+  const { data: p } = await admin.from('instagram_private').select('access_token').eq('influencer_id', influencerId).maybeSingle()
+  if (!p?.access_token) return
+  const { data: rows } = await admin.from('instagram_media').select('media_id, permalink, posted_at').eq('influencer_id', influencerId)
+  const media = (rows || []).map((r: any) => ({ id: r.media_id, permalink: r.permalink, timestamp: r.posted_at }))
+  if (media.length) await syncMediaInsights(admin, influencerId, p.access_token, media)
+}
+
 const CLEAR = {
   instagram_connected: false, instagram_handle: null, instagram_user_id: null,
   ig_followers: null, ig_following: null, ig_posts_count: null, ig_bio: null, ig_avatar: null,

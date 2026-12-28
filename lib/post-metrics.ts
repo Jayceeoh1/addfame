@@ -7,6 +7,7 @@
 //  - TikTok / Facebook / story-uri: completate de creator (cu sursa marcată „raportat de creator”).
 //    API-ul TikTok cere aprobarea aplicației; până atunci nu există o sursă automată sigură.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { refreshInsightsFor } from '@/lib/instagram'
 
 export type PostPlatform = 'instagram' | 'tiktok' | 'youtube' | 'facebook' | 'other'
 export const METRIC_FIELDS = ['views', 'likes', 'comments', 'shares', 'saves', 'reach'] as const
@@ -198,6 +199,8 @@ export async function syncPostMetrics(admin: SupabaseClient, opts: { campaignId?
   const igRows = rows.filter(r => r.platform === 'instagram' && instagramShortcode(r.url))
   if (igRows.length) {
     const infIds = [...new Set(igRows.map(r => r.influencer_id))]
+    // la „Actualizează” dintr-o campanie: cerem din nou statisticile Instagram (vizualizări, reach…) pentru creatorii ei
+    if (opts.campaignId) for (const iid of infIds.slice(0, 40)) await refreshInsightsFor(admin, iid).catch(() => {})
     const { data: media } = await admin.from('instagram_media')
       .select('*').in('influencer_id', infIds)
     const byCode = new Map<string, any>()
