@@ -63,6 +63,7 @@ const GROUPS: Group[] = [
   { title: 'Sistem', items: [
     { icon: Crown, label: 'Admini', href: '/admin/admins', superAdminOnly: true },
     { icon: AlertTriangle, label: 'Erori aplicație', href: '/admin/errors' },
+    { icon: Images, label: 'Optimizare poze', href: '/admin/optimizare-poze' },
     { icon: Star, label: 'Rating platformă', href: '/admin/rating' },
     { icon: Settings, label: 'Setări platformă', href: '/admin/settings' },
   ] },
