@@ -231,7 +231,7 @@ export default function PublicInfluencerProfile() {
         ...(data.portfolio_urls || []),
       ].filter(Boolean)
       allUrls.forEach((url: string) => {
-        fetch(`/api/public/oembed?url=${encodeURIComponent(url)}`)
+        fetch(`/api/public/oembed?url=${encodeURIComponent(url)}&inf=${encodeURIComponent(data.id)}`)
           .then(r => r.json())
           .then(d => setThumbnails(prev => ({ ...prev, [url]: d.thumbnail_url || null })))
           .catch(() => setThumbnails(prev => ({ ...prev, [url]: null })))
@@ -370,6 +370,9 @@ export default function PublicInfluencerProfile() {
         .pf-tile { display: block; position: relative; border-radius: 14px; overflow: hidden; background: #efeaff; aspect-ratio: 4 / 5; max-width: 100%; }
         .pf-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .pf-tile-ph { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
+        .pf-tile-ph { position: relative; overflow: hidden; }
+        .pf-tile-ph > .bg { position: absolute; inset: -12px; background-size: cover; background-position: center; filter: blur(14px) saturate(1.1); opacity: .45; }
+        .pf-tile-ph > *:not(.bg) { position: relative; }
         .pf-tile-ph .ic { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.9); }
         .pf-tile-ph .ic svg { width: 18px; height: 18px; }
         .pf-tile-ph b { font-size: 13px; line-height: 1.25; }
@@ -538,6 +541,7 @@ export default function PublicInfluencerProfile() {
                         {thumb
                           ? <img src={thumb} alt={m.label} loading="lazy" />
                           : <div className="pf-tile-ph">
+                              {inf.avatar && <span className="bg" aria-hidden="true" style={{ backgroundImage: `url("${String(inf.avatar).replace(/"/g, '')}")` }} />}
                               <span className="ic" aria-hidden="true">{m.kind === 'ig' ? <InstagramIcon /> : m.kind === 'tt' ? <TikTokSVG /> : <Globe />}</span>
                               <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b>{m.label}</b><small>{m.source}</small></span>
                             </div>}
@@ -556,6 +560,7 @@ export default function PublicInfluencerProfile() {
                         {thumb
                           ? <img src={thumb} alt={m.label} loading="lazy" />
                           : <div className="pf-tile-ph">
+                              {inf.avatar && <span className="bg" aria-hidden="true" style={{ backgroundImage: `url("${String(inf.avatar).replace(/"/g, '')}")` }} />}
                               <span className="ic" aria-hidden="true">{m.kind === 'ig' ? <InstagramIcon /> : m.kind === 'tt' ? <TikTokSVG /> : <Globe />}</span>
                               <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}><b>{m.label}</b><small>{m.source}</small></span>
                             </div>}
