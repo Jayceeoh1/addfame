@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { syncInstagram, refreshTokenIfNeeded } from '@/lib/instagram'
+import { syncTiktok, tiktokTokenFor } from '@/lib/tiktok'
 
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -54,6 +55,24 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  console.log(`[Cron] Done. IG: ${igSynced} synced, ${igErrors} errors`)
-  return NextResponse.json({ ok: true, ig: { synced: igSynced, errors: igErrors } })
+  // TikTok: profil + clipuri (vizualizări, like-uri…) pentru raportul brandurilor
+  let ttSynced = 0, ttErrors = 0
+  try {
+    const { data: tt } = await admin.from('tiktok_private').select('influencer_id')
+    for (const r of (tt || []) as any[]) {
+      try {
+        const token = await tiktokTokenFor(admin as any, r.influencer_id)
+        if (!token) { ttErrors++; continue }
+        const res = await syncTiktok(admin as any, r.influencer_id, token)
+        if (res.ok) ttSynced++; else ttErrors++
+        await new Promise(r => setTimeout(r, 250))
+      } catch (e: any) {
+        console.error(`[Cron] TikTok error for ${r.influencer_id}:`, e.message)
+        ttErrors++
+      }
+    }
+  } catch (e: any) { console.error('[Cron] TikTok list error:', e.message) }
+
+  console.log(`[Cron] Done. IG: ${igSynced} synced, ${igErrors} errors · TikTok: ${ttSynced} synced, ${ttErrors} errors`)
+  return NextResponse.json({ ok: true, ig: { synced: igSynced, errors: igErrors }, tt: { synced: ttSynced, errors: ttErrors } })
 }

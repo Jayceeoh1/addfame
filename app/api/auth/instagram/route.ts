@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { verifyIgHandoff } from '@/lib/ig-handoff'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { igInsightsEnabledFor } from '@/lib/instagram'
 
 const INSTAGRAM_APP_ID = process.env.INSTAGRAM_APP_ID!
 
 // Scopurile pentru App Review — includem TOATE ce declarăm în Meta ca să
 // ne asigurăm că reviewer-ul vede fluxul complet.
-const SCOPES = ['instagram_business_basic'].join(',')
+const BASIC = ['instagram_business_basic']
+// Statistici (vizualizări, reach, share-uri, salvări): doar unde e pornit (vezi igInsightsEnabledFor), până aprobă Meta.
+const INSIGHTS = 'instagram_business_manage_insights'
 
 export async function GET(req: NextRequest) {
   const cookieStore = await cookies()
@@ -74,7 +78,12 @@ export async function GET(req: NextRequest) {
   const authUrl = new URL('https://www.instagram.com/oauth/authorize')
   authUrl.searchParams.set('client_id', INSTAGRAM_APP_ID)
   authUrl.searchParams.set('redirect_uri', REDIRECT_URI)
-  authUrl.searchParams.set('scope', SCOPES)
+  let email: string | null = (sessionUser as any)?.email ?? null
+  if (!email && handoff) {
+    try { email = (await createAdminClient().auth.admin.getUserById(handoff.userId)).data.user?.email ?? null } catch { /* fără statistici */ }
+  }
+  const scopes = kind === 'influencer' && igInsightsEnabledFor(email) ? [...BASIC, INSIGHTS] : BASIC
+  authUrl.searchParams.set('scope', scopes.join(','))
   authUrl.searchParams.set('response_type', 'code')
   authUrl.searchParams.set('state', state)
   // force_reauth ne asigură că userul vede prompt-ul de permisiuni (util

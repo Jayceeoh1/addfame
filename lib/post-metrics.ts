@@ -19,7 +19,7 @@ export interface PostMetricRow {
   influencer_id: string
   url: string
   platform: PostPlatform
-  source: 'instagram' | 'youtube' | 'creator' | 'pending' | 'admin'
+  source: 'instagram' | 'youtube' | 'tiktok' | 'creator' | 'pending' | 'admin'
   views?: number | null
   likes?: number | null
   comments?: number | null
@@ -59,6 +59,11 @@ export function normalizePostUrl(raw: string): string | null {
 
 export function instagramShortcode(raw: string): string | null {
   const m = parseUrl(raw)?.pathname.match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,})/)
+  return m ? m[1] : null
+}
+
+export function tiktokVideoId(raw: string): string | null {
+  const m = parseUrl(raw)?.pathname.match(/\/video\/(\d{8,})/)
   return m ? m[1] : null
 }
 
@@ -118,6 +123,7 @@ export function computeTotals(rows: Partial<PostMetricRow>[]): MetricTotals {
 export const SOURCE_LABEL: Record<string, string> = {
   instagram: 'automat · Instagram',
   youtube: 'automat · YouTube',
+  tiktok: 'automat · TikTok',
   creator: 'raportat de creator',
   admin: 'verificat de AddFame',
   pending: 'în așteptare',
@@ -152,7 +158,7 @@ async function fetchYoutubeStats(ids: string[]): Promise<Map<string, { views: nu
  * `campaignId` limitează la o campanie (butonul „Actualizează” din raport); fără el, toate postările din ultimele 90 de zile.
  */
 export async function syncPostMetrics(admin: SupabaseClient, opts: { campaignId?: string } = {}) {
-  const stats = { collabs: 0, created: 0, instagram: 0, youtube: 0, errors: 0 }
+  const stats = { collabs: 0, created: 0, instagram: 0, youtube: 0, tiktok: 0, errors: 0 }
 
   let q = admin.from('collaborations')
     .select('id, campaign_id, influencer_id, deliverable_url, deliverable_urls, deliverable_submitted_at, status')
@@ -193,7 +199,7 @@ export async function syncPostMetrics(admin: SupabaseClient, opts: { campaignId?
   if (igRows.length) {
     const infIds = [...new Set(igRows.map(r => r.influencer_id))]
     const { data: media } = await admin.from('instagram_media')
-      .select('influencer_id, permalink, like_count, comments_count, thumbnail_url').in('influencer_id', infIds)
+      .select('*').in('influencer_id', infIds)
     const byCode = new Map<string, any>()
     for (const m of media || []) { const code = instagramShortcode(m.permalink || ''); if (code) byCode.set(`${m.influencer_id}:${code}`, m) }
     for (const r of igRows) {
@@ -201,10 +207,34 @@ export async function syncPostMetrics(admin: SupabaseClient, opts: { campaignId?
       if (!m) continue
       const { error: e } = await admin.from('post_metrics').update({
         likes: m.like_count ?? r.likes ?? null, comments: m.comments_count ?? r.comments ?? null,
+        // vizualizări / reach / salvări / share-uri: doar cu permisiunea de statistici (instagram_business_manage_insights)
+        views: m.views ?? r.views ?? null, reach: m.reach ?? r.reach ?? null,
+        saves: m.saves ?? r.saves ?? null, shares: m.shares ?? r.shares ?? null,
         thumbnail_url: m.thumbnail_url || r.thumbnail_url || null,
         source: 'instagram', fetched_at: now, updated_at: now, last_error: null,
       }).eq('id', r.id!)
       if (e) stats.errors++; else stats.instagram++
+    }
+  }
+
+  // 2b) TikTok — din clipurile sincronizate ale creatorului (Display API: vizualizări, like-uri, comentarii, share-uri)
+  const ttRows = rows.filter(r => r.platform === 'tiktok' && tiktokVideoId(r.url))
+  if (ttRows.length) {
+    const infIds = [...new Set(ttRows.map(r => r.influencer_id))]
+    const { data: vids } = await admin.from('tiktok_media')
+      .select('influencer_id, video_id, view_count, like_count, comment_count, share_count, cover_image_url').in('influencer_id', infIds)
+    const byId = new Map<string, any>()
+    for (const v of vids || []) byId.set(`${v.influencer_id}:${v.video_id}`, v)
+    for (const r of ttRows) {
+      const v = byId.get(`${r.influencer_id}:${tiktokVideoId(r.url)}`)
+      if (!v) continue
+      const { error: e } = await admin.from('post_metrics').update({
+        views: v.view_count ?? r.views ?? null, likes: v.like_count ?? r.likes ?? null,
+        comments: v.comment_count ?? r.comments ?? null, shares: v.share_count ?? r.shares ?? null,
+        thumbnail_url: v.cover_image_url || r.thumbnail_url || null,
+        source: 'tiktok', fetched_at: now, updated_at: now, last_error: null,
+      }).eq('id', r.id!)
+      if (e) stats.errors++; else stats.tiktok++
     }
   }
 

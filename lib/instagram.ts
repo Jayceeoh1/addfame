@@ -9,6 +9,48 @@ const REFRESH_WHEN_DAYS_LEFT = 12 // tokenul trăiește 60 de zile; reînnoim cu
 
 export type IgKind = 'influencer' | 'brand'
 
+/** Permisiunea de statistici (instagram_business_manage_insights): IG_INSIGHTS_PUBLIC=1 pentru toți,
+ *  altfel doar emailurile din IG_INSIGHTS_EMAILS (implicit contul de test), până aprobă Meta. */
+export function igInsightsEnabledFor(email: string | null | undefined): boolean {
+  if (process.env.IG_INSIGHTS_PUBLIC === '1') return true
+  const list = String(process.env.IG_INSIGHTS_EMAILS || 'test@addfame.ro').toLowerCase().split(/[\s,;]+/).filter(Boolean)
+  return !!email && list.includes(email.toLowerCase())
+}
+
+const INSIGHT_DAYS = 90 // statistici doar pentru postările din ultimele 90 de zile
+
+/** Vizualizări, reach, salvări, share-uri pentru postările recente. Fără permisiunea de statistici nu face nimic. */
+async function syncMediaInsights(admin: SupabaseClient, influencerId: string, token: string, media: any[]) {
+  const since = Date.now() - INSIGHT_DAYS * 86400000
+  // doar postările trimise ca dovadă în campanii (raportul brandului), ca să nu facem zeci de cereri pe creator
+  const { data: pm } = await admin.from('post_metrics').select('url').eq('influencer_id', influencerId).eq('platform', 'instagram')
+  const codes = new Set((pm || []).map((r: any) => String(r.url || '').match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,})/)?.[1]).filter(Boolean))
+  if (!codes.size) return
+  const recent = media.filter(m => {
+    const code = String(m?.permalink || '').match(/\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]{5,})/)?.[1]
+    return m?.id && code && codes.has(code) && (!m.timestamp || new Date(m.timestamp).getTime() >= since)
+  }).slice(0, 25)
+  for (const m of recent) {
+    const r = await fetch(`${GRAPH}/${m.id}/insights?metric=views,reach,saved,shares&access_token=${encodeURIComponent(token)}`)
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok || d.error) {
+      // fără permisiune / token fără scope → ne oprim (nu insistăm pe fiecare postare)
+      const code = Number(d?.error?.code)
+      if (code === 10 || code === 190 || code === 200 || /permission/i.test(String(d?.error?.message || ''))) return
+      continue
+    }
+    const val = (name: string) => {
+      const it = (d.data || []).find((x: any) => x?.name === name)
+      const v = it?.values?.[0]?.value ?? it?.total_value?.value
+      return Number.isFinite(Number(v)) ? Number(v) : null
+    }
+    await admin.from('instagram_media').update({
+      views: val('views'), reach: val('reach'), saves: val('saved'), shares: val('shares'),
+      insights_at: new Date().toISOString(),
+    }).eq('influencer_id', influencerId).eq('media_id', String(m.id))
+  }
+}
+
 export type IgResult = {
   ok: boolean
   reason?: 'not_professional' | 'token' | 'api'
@@ -102,6 +144,7 @@ export async function syncInstagram(
       })),
       { onConflict: 'influencer_id,media_id' },
     )
+    await syncMediaInsights(admin, id, token, media).catch(() => {})
   }
   return { ok: true, followers: profile.followers_count ?? 0, engagement, media: media.length }
 }
