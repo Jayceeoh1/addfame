@@ -4,7 +4,7 @@
 // în collaboration_reports. Doar pe server (service_role).
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { campaignName } from '@/lib/campaign-name'
-import { collabPostUrls, detectPlatform, METRIC_FIELDS } from '@/lib/post-metrics'
+import { collabPostUrls, detectPlatform, METRIC_FIELDS, instagramShortcode, tiktokVideoId } from '@/lib/post-metrics'
 
 export const REPORT_BUCKET = 'rapoarte'
 export const STORY_PREFIX = 'story:'
@@ -145,6 +145,30 @@ export async function signScreenshots(admin: SupabaseClient, paths: string[]): P
   return out
 }
 
+/** Postările fără poză primesc una: din postările sincronizate prin API (Instagram / TikTok) sau poza încărcată la dovadă. */
+async function fillThumbnails(admin: SupabaseClient, c: any, rows: ReportRow[]) {
+  const need = rows.filter(r => r.kind !== 'story' && !r.thumbnail_url)
+  if (!need.length) return
+  for (const r of need) {
+    const url = String(r.url || '')
+    const code = instagramShortcode(url)
+    if (code) {
+      const { data } = await admin.from('instagram_media').select('thumbnail_url').eq('influencer_id', c.influencer_id)
+        .ilike('permalink', `%/${code}%`).not('thumbnail_url', 'is', null).limit(1).maybeSingle()
+      if ((data as any)?.thumbnail_url) { r.thumbnail_url = (data as any).thumbnail_url; continue }
+    }
+    const vid = tiktokVideoId(url)
+    if (vid) {
+      const { data } = await admin.from('tiktok_media').select('cover_image_url').eq('influencer_id', c.influencer_id)
+        .eq('video_id', vid).not('cover_image_url', 'is', null).limit(1).maybeSingle()
+      if ((data as any)?.cover_image_url) { r.thumbnail_url = (data as any).cover_image_url; continue }
+    }
+  }
+  // poza încărcată de creator / admin la dovada postării (una pe colaborare) → prima postare rămasă fără poză
+  const first = rows.find(r => r.kind !== 'story' && !r.thumbnail_url)
+  if (first && c.thumbnail_url && /^https?:\/\//.test(String(c.thumbnail_url))) first.thumbnail_url = c.thumbnail_url
+}
+
 export function toReportRows(raw: any[], signed: Map<string, string>): ReportRow[] {
   let story = 0
   return raw.map((r: any) => {
@@ -238,6 +262,7 @@ export async function loadCollabReport(admin: SupabaseClient, collabId: string):
   const raw = await ensureReportRows(admin, c)
   const signed = await signScreenshots(admin, raw.map((r: any) => r.screenshot_path))
   const rows = toReportRows(raw, signed)
+  await fillThumbnails(admin, c, rows).catch(() => {})
   const totals = computeReportTotals(rows)
 
   const review = arr(revQ.data).filter((r: any) => r.reviewer_role === 'brand').sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at)))[0] || null
