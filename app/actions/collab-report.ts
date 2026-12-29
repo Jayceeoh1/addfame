@@ -187,6 +187,42 @@ export async function adminPublishReport(collabId: string, publish: boolean) {
   return { ok: true, code: row?.code || null }
 }
 
+/** Publică dintr-odată rapoartele tuturor colaborărilor finalizate dintr-o campanie.
+ *  Creatorul primește notificarea lui; brandul primește UNA singură, cu raportul total al campaniei. */
+export async function adminPublishCampaignReports(campaignId: string) {
+  const auth = await requireAdmin()
+  if ('error' in auth) return { error: auth.error as string }
+  if (!isUuid(campaignId)) return { error: 'Id invalid.' }
+  const admin = createAdminClient()
+  const { data: collabs, error } = await admin.from('collaborations').select('id').eq('campaign_id', campaignId).eq('status', 'COMPLETED')
+  if (error) return { error: error.message }
+  let published = 0, already = 0, failed = 0
+  let brandUserId: string | null = null, campaignTitle = ''
+  const now = new Date().toISOString()
+  for (const c of collabs || []) {
+    try {
+      await ensureReportRow(admin, c.id)
+      const { data: prev } = await admin.from('collaboration_reports').select('status, published_at').eq('collaboration_id', c.id).maybeSingle()
+      if (prev?.status === 'published') { already++; continue }
+      const { error: e } = await admin.from('collaboration_reports').update({
+        status: 'published', published_at: prev?.published_at || now, updated_at: now,
+      }).eq('collaboration_id', c.id)
+      if (e) { failed++; continue }
+      published++
+      const rep = await loadCollabReport(admin, c.id)
+      if (rep) {
+        brandUserId = brandUserId || rep.brandUserId
+        campaignTitle = campaignTitle || rep.campaign.name
+        if (!prev?.published_at) await notify(admin, rep.creator.userId, 'Raportul tău e gata', `Vezi rezultatele tale din ${rep.campaign.name} și descarcă imaginea pentru Story.`, `/raport/${c.id}`)
+      }
+    } catch { failed++ }
+  }
+  if (published && brandUserId) {
+    await notify(admin, brandUserId, 'Raportul campaniei e gata', `Rezultatele pentru ${campaignTitle || 'campanie'} sunt disponibile: vizualizări, like-uri și raportul fiecărui creator.`, `/raport/campanie/${campaignId}`)
+  }
+  return { ok: true, published, already, failed }
+}
+
 /** Adminul corectează cifrele unui rând (sursa devine „verificat de AddFame”). */
 export async function adminSaveMetric(rowId: string, values: Record<string, any>) {
   const auth = await requireAdmin()

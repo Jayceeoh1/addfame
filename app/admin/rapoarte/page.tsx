@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { FileBarChart2, RefreshCw, Search, Eye } from 'lucide-react'
-import { adminListReports } from '@/app/actions/collab-report'
+import { adminListReports, adminPublishCampaignReports } from '@/app/actions/collab-report'
 import { ADMIN_REPORT_CSS } from './admin-report-css'
 
 type Item = {
@@ -22,6 +22,17 @@ export default function AdminRapoartePage() {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [camp, setCamp] = useState('')
+  const [pubBusy, setPubBusy] = useState(false)
+  const [pubMsg, setPubMsg] = useState('')
+  const [pubAsk, setPubAsk] = useState(false)
+  async function publishAll() {
+    setPubBusy(true); setPubMsg('')
+    const r: any = await adminPublishCampaignReports(camp)
+    setPubBusy(false); setPubAsk(false)
+    if (r?.error) { setPubMsg(r.error); return }
+    setPubMsg(`Publicate: ${r.published}` + (r.already ? ` · deja publicate: ${r.already}` : '') + (r.failed ? ` · erori: ${r.failed}` : ''))
+    load()
+  }
 
   async function load() {
     setErr(''); setItems(null)
@@ -91,6 +102,14 @@ export default function AdminRapoartePage() {
             {campaigns.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
           {camp && <a href={`/raport/campanie/${camp}`} target="_blank" rel="noopener noreferrer" className="ar-btn p"><Eye size={15} /> Raport total campanie</a>}
+          {camp && (pubAsk
+            ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                <span className="ar-sub">Publici rapoartele tuturor colaborărilor finalizate? Brandul și creatorii primesc notificare.</span>
+                <button type="button" className="ar-btn p" disabled={pubBusy} onClick={publishAll}>{pubBusy ? 'Se publică…' : 'Da, publică'}</button>
+                <button type="button" className="ar-btn" disabled={pubBusy} onClick={() => setPubAsk(false)}>Nu</button>
+              </span>
+            : <button type="button" className="ar-btn" onClick={() => { setPubAsk(true); setPubMsg('') }}>Publică toate rapoartele</button>)}
+          {pubMsg && <span className="ar-sub" role="status">{pubMsg}</span>}
         </div>
       </div>
 
