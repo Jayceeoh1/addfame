@@ -36,12 +36,15 @@ async function nomineesOf(admin: ReturnType<typeof createAdminClient>, awardId: 
 }
 
 async function tally(admin: ReturnType<typeof createAdminClient>, awardId: string) {
+  // Numărăm direct în baza de date, câte un COUNT pe nominalizat. (Înainte citeam voturile pe pagini de câte 1000
+  // fără ordine fixă: peste 1000 de voturi, paginile se suprapuneau și cifrele se schimbau la fiecare refresh.)
   const counts: Record<string, number> = {}
-  for (let from = 0; from < 200000; from += 1000) {
-    const { data } = await admin.from('award_votes').select('nominee_id').eq('award_id', awardId).eq('status', 'confirmed').range(from, from + 999)
-    for (const v of data || []) counts[v.nominee_id] = (counts[v.nominee_id] || 0) + 1
-    if (!data || data.length < 1000) break
-  }
+  const { data: noms } = await admin.from('award_nominees').select('id').eq('award_id', awardId)
+  await Promise.all((noms || []).map(async (n: any) => {
+    const { count } = await admin.from('award_votes').select('id', { count: 'exact', head: true })
+      .eq('award_id', awardId).eq('nominee_id', n.id).eq('status', 'confirmed')
+    if (count) counts[n.id] = count
+  }))
   return counts
 }
 
@@ -251,7 +254,7 @@ export async function adminAwardStats(awardId: string) {
   const { count: pending } = await admin.from('award_votes').select('id', { count: 'exact', head: true }).eq('award_id', awardId).eq('status', 'pending')
   const byIp = new Map<string, { ip: string; votes: number; nominees: Record<string, number> }>()
   for (let from = 0; from < 200000; from += 1000) {
-    const { data } = await admin.from('award_votes').select('ip, nominee_id').eq('award_id', awardId).eq('status', 'confirmed').range(from, from + 999)
+    const { data } = await admin.from('award_votes').select('ip, nominee_id').eq('award_id', awardId).eq('status', 'confirmed').order('id').range(from, from + 999)
     for (const v of data || []) {
       const k = v.ip || 'necunoscut'
       const e = byIp.get(k) || { ip: k, votes: 0, nominees: {} }
