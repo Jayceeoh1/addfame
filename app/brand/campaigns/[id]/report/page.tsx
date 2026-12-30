@@ -250,7 +250,7 @@ export default function CampaignReportPage() {
             <table className="w-full text-sm">
               <thead style={{ background: '#fafafa', borderBottom: '1.5px solid #f0f0f0' }}>
                 <tr>
-                  {['Creator', 'Postare', 'Vizualizări', 'Like-uri', 'Comentarii', 'Distribuiri', 'Sursa'].map(h => (
+                  {['Creator', 'Postare', 'Vizualizări', 'Reach', 'Like-uri', 'Comentarii', 'Distribuiri', 'Salvări', 'Sursa'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-[11px] font-black text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -269,9 +269,11 @@ export default function CampaignReportPage() {
                       ) : <span className="text-xs text-gray-500 font-bold">{r.kind === 'story' || String(r.url || '').startsWith('story:') ? (r.label || 'Story') : <span className="capitalize">{r.platform}</span>}</span>}
                     </td>
                     <td className="px-4 py-3 num font-black text-gray-900">{cell(r.views)}</td>
+                    <td className="px-4 py-3 num text-gray-700">{cell(r.reach)}</td>
                     <td className="px-4 py-3 num text-gray-700">{cell(r.likes)}</td>
                     <td className="px-4 py-3 num text-gray-700">{cell(r.comments)}</td>
                     <td className="px-4 py-3 num text-gray-700">{cell(r.shares)}</td>
+                    <td className="px-4 py-3 num text-gray-700">{cell(r.saves)}</td>
                     <td className="px-4 py-3">
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${r.source === 'creator' ? 'bg-amber-50 text-amber-700' : r.source === 'pending' ? 'bg-gray-100 text-gray-500' : 'bg-green-50 text-green-700'}`}>
                         {SOURCE_LABEL[r.source] || r.source}
@@ -283,9 +285,11 @@ export default function CampaignReportPage() {
                   <tr style={{ background: '#fafafa' }}>
                     <td className="px-4 py-3 font-black text-gray-900" colSpan={2}>Total · {t.posts} {t.posts === 1 ? 'postare' : 'postări'}</td>
                     <td className="px-4 py-3 num font-black">{cell(t.views)}</td>
+                    <td className="px-4 py-3 num font-black">{cell(t.reach)}</td>
                     <td className="px-4 py-3 num font-black">{cell(t.likes)}</td>
                     <td className="px-4 py-3 num font-black">{cell(t.comments)}</td>
                     <td className="px-4 py-3 num font-black">{cell(t.shares)}</td>
+                    <td className="px-4 py-3 num font-black">{cell(t.saves)}</td>
                     <td />
                   </tr>
                 )}
@@ -293,7 +297,7 @@ export default function CampaignReportPage() {
             </table>
             <p className="px-5 py-3 text-[11px] text-gray-400 flex items-start gap-1.5 border-t border-gray-100">
               <Info className="w-3.5 h-3.5 flex-none mt-px" />
-              Instagram: like-uri și comentarii citite automat din contul conectat al creatorului. YouTube: citite automat. TikTok și story-uri: completate de creator din statisticile aplicației.
+              Instagram: citite automat din contul conectat al creatorului (vizualizările, reach-ul, distribuirile și salvările apar când creatorul a dat acces la statistici). YouTube: citite automat. TikTok și story-uri: completate de creator din statisticile aplicației.
             </p>
           </div>
         )}
