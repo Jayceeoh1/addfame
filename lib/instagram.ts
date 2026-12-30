@@ -17,7 +17,7 @@ export function igInsightsEnabledFor(email: string | null | undefined): boolean 
   return !!email && list.includes(email.toLowerCase())
 }
 
-const INSIGHT_DAYS = 90 // statistici doar pentru postările din ultimele 90 de zile
+const INSIGHT_DAYS = 730 // doar postările trimise ca dovadă (max 25 / creator); Meta păstrează statisticile ~2 ani
 
 /** Vizualizări, reach, salvări, share-uri pentru postările recente. Fără permisiunea de statistici nu face nimic. */
 async function syncMediaInsights(admin: SupabaseClient, influencerId: string, token: string, media: any[]) {
