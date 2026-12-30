@@ -384,6 +384,26 @@ function Track({ cur }: { cur: number }) {
 
 const FACE_BG = ['#efeaff', '#e6f0ff', '#dcf5ec', '#fff1c2', '#fff1e6']
 const FACE_FG = ['#4423c4', '#1d4fb8', '#14532d', '#854d0e', '#9a4206']
+/** Poza postării trimise (din postările sincronizate prin API / oEmbed); dacă nu există, rămâne gradientul. */
+function ReviewThumb({ url, infId }: { url?: string | null; infId?: string | null }) {
+  const [thumb, setThumb] = useState<string | null>(null)
+  useEffect(() => {
+    if (!url) return
+    let alive = true
+    fetch(`/api/public/oembed?url=${encodeURIComponent(url)}${infId ? `&inf=${encodeURIComponent(infId)}` : ''}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (alive && d?.thumbnail_url) setThumb(d.thumbnail_url) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [url, infId])
+  return (
+    <a href={url || undefined} target="_blank" rel="noopener noreferrer" className="cl-thumb" aria-label="Deschide postarea"
+      style={thumb ? { backgroundImage: `url("${thumb}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+      <span className="cl-play"><Play size={22} fill="#fff" /></span>
+    </a>
+  )
+}
+
 function Face({ inf, size = 40 }: { inf: any; size?: number }) {
   const name = inf?.name || '?'
   const k = (name.charCodeAt(0) || 0) % 5
@@ -1304,9 +1324,7 @@ export default function BrandCollaborations() {
               </div>
               <p className="bu-sm" style={{ margin: '-4px 0 12px', color: '#4a4770' }}>Clipul e <b>deja postat</b> pe contul creatorului. Deschide postarea și aprob-o: așa se finalizează colaborarea. Clipurile încă nepostate le găsești separat, la <b>Clipuri de verificat</b>.</p>
               <div className="cl-rvb">
-                <a href={reviewCur.deliverable_url} target="_blank" rel="noopener noreferrer" className="cl-thumb" aria-label="Deschide postarea">
-                  <span className="cl-play"><Play size={22} fill="#fff" /></span>
-                </a>
+                <ReviewThumb key={reviewCur.id} url={reviewCur.deliverable_url} infId={reviewCur.influencer_id} />
                 <div className="cl-col" style={{ flex: 1, minWidth: 0, gap: 14 }}>
                   <div className="bu-row" style={{ gap: 12 }}>
                     <Face inf={reviewCur.influencer} size={44} />
