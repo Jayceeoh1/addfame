@@ -122,6 +122,8 @@ export default function HomePage() {
   const [clips, setClips] = useState<Clip[]>([])
   const [brands, setBrands] = useState<string[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
+  const [reviewSummary, setReviewSummary] = useState<{ avg: number; count: number } | null>(null)
+  const [showAllReviews, setShowAllReviews] = useState(false)
   const [brandReviews, setBrandReviews] = useState<BrandReview[]>([])
 
   // Date publice (prin rute API — fără RLS pentru vizitatori)
@@ -129,7 +131,7 @@ export default function HomePage() {
     fetch('/api/public/stats', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && typeof d.influencers === 'number') setStats(d) }).catch(() => {})
     fetch('/api/public/clips').then(r => r.ok ? r.json() : null).then(d => setClips((Array.isArray(d?.clips) ? d.clips : []).filter((c: any) => c && c.id && c.display_name))).catch(() => {})
     fetch('/api/public/brand-reviews').then(r => r.ok ? r.json() : null).then(d => setBrandReviews((Array.isArray(d?.reviews) ? d.reviews : []).filter((r: any) => r && r.comment && r.brand?.name))).catch(() => {})
-    fetch('/api/public/influencer-reviews').then(r => r.ok ? r.json() : null).then(d => setReviews((Array.isArray(d?.reviews) ? d.reviews : []).filter((r: any) => r && r.comment))).catch(() => {})
+    fetch('/api/public/influencer-reviews').then(r => r.ok ? r.json() : null).then(d => { setReviews((Array.isArray(d?.reviews) ? d.reviews : []).filter((r: any) => r && r.comment)); if (d?.summary && d.summary.count > 0) setReviewSummary(d.summary) }).catch(() => {})
     const loadBrands = (table: string) => createClient().from(table).select('name').not('name', 'is', null)
       .order('created_at', { ascending: false }).limit(24)
     loadBrands('brands_public')
@@ -342,8 +344,13 @@ export default function HomePage() {
         <section className="af-reviews">
           <div className="af-wrap af-section">
             <h2 className="af-h2">Ce spun creatorii</h2>
+            {reviewSummary && (
+              <p className="af-review-sum">
+                <Star size={18} fill="#f5a524" color="#f5a524" /> <b>{reviewSummary.avg.toLocaleString('ro-RO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b> din 5 · {reviewSummary.count} {reviewSummary.count === 1 ? 'evaluare' : 'evaluări'} de la creatori
+              </p>
+            )}
             <div className="af-review-grid">
-              {reviews.slice(0, 3).map((r, i) => (
+              {reviews.slice(0, showAllReviews ? 12 : 6).map((r, i) => (
                 <figure key={i} className="af-review" style={{ borderTopColor: ['#3090f0', '#7040f0', '#22c8f0'][i % 3] }}>
                   <div className="af-stars" aria-label={`${r.rating} din 5 stele`}>
                     {Array.from({ length: r.rating || 5 }).map((_, j) => <Star key={j} size={14} fill="#7040f0" color="#7040f0" />)}
@@ -356,6 +363,9 @@ export default function HomePage() {
                 </figure>
               ))}
             </div>
+            {!showAllReviews && reviews.length > 6 && (
+              <button type="button" className="af-link af-review-more" onClick={() => setShowAllReviews(true)}>Vezi mai multe păreri <ArrowRight size={16} /></button>
+            )}
           </div>
         </section>
       )}
@@ -528,6 +538,9 @@ const CSS = `
 .af-review blockquote{margin:0;font-size:18px;line-height:1.5}
 .af-review figcaption{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
 .af-review figcaption b{color:var(--ink)}
+.af-review-sum{display:flex;align-items:center;gap:6px;margin:-8px 0 28px;font-size:16px;color:var(--soft)}
+.af-review-sum b{color:var(--ink);font-size:18px}
+.af-review-more{margin-top:28px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .af-stars{display:flex;gap:3px}
 
 /* FAQ */
